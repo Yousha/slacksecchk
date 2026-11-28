@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
@@ -140,6 +141,8 @@ static int write_string_array_from_directory(FILE *stream, const char *root,
         char item_path[INVENTORY_PATH_MAX];
         int length = snprintf(item_path, sizeof(item_path), "%s/%s", path, entry->d_name);
         if (length < 0 || (size_t)length >= sizeof(item_path)) continue;
+        struct stat item_status;
+        if (lstat(item_path, &item_status) != 0 || !S_ISREG(item_status.st_mode)) continue;
         if (executable_only && access(item_path, X_OK) != 0) continue;
         const char *name = entry->d_name;
         if (strip_rc_prefix && strncmp(name, "rc.", 3) == 0) name += 3;
@@ -197,7 +200,8 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
         first = 0;
         count++;
     }
-    int failed = ferror(file) || fclose(file) != 0;
+    int failed = ferror(file);
+    if (fclose(file) != 0) failed = 1;
     if (fputc(']', stream) == EOF || failed) return -1;
     return 0;
 }
@@ -221,7 +225,8 @@ static int write_mounts(FILE *stream, const char *root) {
         first = 0;
         count++;
     }
-    int failed = ferror(file) || fclose(file) != 0;
+    int failed = ferror(file);
+    if (fclose(file) != 0) failed = 1;
     if (fputc(']', stream) == EOF || failed) return -1;
     return 0;
 }
@@ -310,7 +315,8 @@ static int write_socket_file(FILE *stream, const char *root, const char *relativ
         *first = 0;
         (*count)++;
     }
-    int failed = ferror(file) || fclose(file) != 0;
+    int failed = ferror(file);
+    if (fclose(file) != 0) failed = 1;
     return failed ? -1 : 0;
 }
 
