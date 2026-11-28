@@ -769,6 +769,33 @@ int audit_config_has_directive(FILE *stream, const char *directive, int require_
     return status == 0 ? 0 : -1;
 }
 
+int audit_config_has_token(FILE *stream, const char *token) {
+    if (stream == NULL || token == NULL || token[0] == '\0' ||
+        strpbrk(token, " \t\r\n#") != NULL)
+        return -1;
+
+    char line[1024];
+    int status;
+    while ((status = audit_read_config_line(stream, line, sizeof(line))) == 1) {
+        char *active = audit_trim(line);
+        if (!audit_config_line_is_active(active))
+            continue;
+
+        char *comment = strchr(active, '#');
+        if (comment != NULL)
+            *comment = '\0';
+
+        char *save = NULL;
+        for (char *part = strtok_r(active, " \t", &save);
+             part != NULL;
+             part = strtok_r(NULL, " \t", &save)) {
+            if (strcmp(part, token) == 0)
+                return 1;
+        }
+    }
+    return status == 0 ? 0 : -1;
+}
+
 int audit_hosts_deny_all(FILE *stream) {
     if (stream == NULL)
         return -1;
