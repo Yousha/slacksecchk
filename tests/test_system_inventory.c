@@ -33,6 +33,7 @@ static void test_inventory_fixture(void) {
     snprintf(path, sizeof(path), "%s/etc", root); ASSERT_TRUE(make_directory(path));
     snprintf(path, sizeof(path), "%s/etc/rc.d", root); ASSERT_TRUE(make_directory(path));
     snprintf(path, sizeof(path), "%s/proc", root); ASSERT_TRUE(make_directory(path));
+    snprintf(path, sizeof(path), "%s/proc/net", root); ASSERT_TRUE(make_directory(path));
     snprintf(path, sizeof(path), "%s/var", root); ASSERT_TRUE(make_directory(path));
     snprintf(path, sizeof(path), "%s/var/log", root); ASSERT_TRUE(make_directory(path));
     snprintf(path, sizeof(path), "%s/var/log/packages", root); ASSERT_TRUE(make_directory(path));
@@ -89,7 +90,7 @@ static void test_inventory_fixture(void) {
     /* Cleanup */
     const char *files[] = {
         "etc/os-release", "proc/cpuinfo", "proc/meminfo", "proc/uptime",
-        "proc/mounts", "etc/passwd", "etc/group", "etc/rc.d/rc.sshd",
+        "proc/mounts", "proc/net/tcp", "etc/passwd", "etc/group", "etc/rc.d/rc.sshd",
         "var/log/packages/bash-5.2-x86_64-1"
     };
     for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
@@ -97,7 +98,7 @@ static void test_inventory_fixture(void) {
         unlink(path);
     }
     const char *directories[] = {
-        "etc/rc.d", "etc", "proc", "var/log/packages", "var/log", "var"
+        "etc/rc.d", "etc", "proc/net", "proc", "var/log/packages", "var/log", "var"
     };
     for (size_t i = 0; i < sizeof(directories) / sizeof(directories[0]); i++) {
         snprintf(path, sizeof(path), "%s/%s", root, directories[i]);
