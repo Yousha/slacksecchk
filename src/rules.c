@@ -87,9 +87,27 @@ void check_service(const char *service_name) {
 
 void check_disabled_service(const char *service_name) {
    printf("\n[CIS] Checking if unnecessary service '%s' is disabled... ", service_name);
+   if (service_name == NULL || service_name[0] == '\0') {
+      printf(COLOR_YELLOW "Notice: invalid service name; status is unverified.\n" COLOR_RESET);
+      return;
+   }
    char script_path[256];
-   snprintf(script_path, sizeof(script_path), "/etc/rc.d/rc.%s", service_name);
-   if (access(script_path, X_OK) == 0) {
+   int length = snprintf(script_path, sizeof(script_path), "/etc/rc.d/rc.%s", service_name);
+   if (length < 0 || (size_t)length >= sizeof(script_path)) {
+      printf(COLOR_YELLOW "Notice: service script path is too long; status is unverified.\n" COLOR_RESET);
+      return;
+   }
+   struct stat st;
+   if (stat(script_path, &st) != 0) {
+      if (errno == ENOENT || errno == ENOTDIR)
+         printf(COLOR_GREEN "PASSED! Service script is not installed.\n" COLOR_RESET);
+      else
+         printf(COLOR_YELLOW "Notice: cannot inspect %s (errno %d).\n" COLOR_RESET, script_path, errno);
+      return;
+   }
+   if (!S_ISREG(st.st_mode)) {
+      printf(COLOR_YELLOW "Notice: %s is not a regular service script.\n" COLOR_RESET, script_path);
+   } else if (st.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)) {
       printf(COLOR_RED "FAILED! Unnecessary service '%s' is enabled.\n" COLOR_RESET, service_name);
    } else {
       printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
