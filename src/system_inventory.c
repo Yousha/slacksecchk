@@ -76,9 +76,9 @@ static int write_os_release(FILE *stream, const char *root) {
         }
     }
     if (pretty[0] == '\0') snprintf(pretty, sizeof(pretty), "%s", name);
-    if (json_string(stream, pretty) != 0 || fputs(",\"name\":", stream) == EOF ||
+    if (fputs("{\"pretty_name\":", stream) == EOF || json_string(stream, pretty) != 0 || fputs(",\"name\":", stream) == EOF ||
         json_string(stream, name) != 0 || fputs(",\"version\":", stream) == EOF ||
-        json_string(stream, version) != 0)
+        json_string(stream, version) != 0 || fputc('}', stream) == EOF)
         return -1;
     return 0;
 }
