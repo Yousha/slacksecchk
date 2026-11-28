@@ -69,6 +69,9 @@ Useful Make targets:
 | `--format=text` | Human-readable output (default). |
 | `--format=json` | Emit a JSON report with summary counters and structured findings. |
 | `--format=sarif` | Emit a SARIF 2.1.0 report for code-scanning and CI integrations. |
+| `--config=FILE` | Load rule settings from a configuration file. |
+| `--enable-rule=ID`, `--disable-rule=ID` | Enable or disable an individual rule. |
+| `--min-severity=LEVEL` | Include structured findings at or above INFO, LOW, MEDIUM, HIGH, or CRITICAL. |
 
 Automatic color detection also respects `NO_COLOR` and `TERM=dumb`. Unknown options print usage information and return exit code `2`.
 
@@ -83,6 +86,21 @@ sudo slacksecchk --format=json
 The schema-v2 document includes `schema_version`, `tool`, `version`, overall `status`, summary counters (`passed`, `failed`, `unverified`), and a `findings` array. Each finding contains `rule_id`, `title`, `description`, `severity`, `category`, `status`, `evidence`, `remediation`, and `references`. Rule IDs are stable identifiers assigned by the audit entry point. Existing rule output is currently adapted into this model; evidence is retained from the emitted result line, while remediation and references are empty until a rule supplies explicit metadata. Status values are `PASS`, `FAIL`, `WARN`, `INFO`, `NOT_APPLICABLE`, and `ERROR`. In JSON mode, exit codes are `0` when no failed or unverified findings exist, `1` when at least one finding failed, and `2` when findings are unverified but none failed. Invalid command-line options also return `2` and write the error to stderr.
 
 SARIF mode emits a SARIF 2.1.0 document with a deduplicated tool rule catalog and reportable findings. `FAIL`, `WARN`, `ERROR`, and `INFO` statuses are emitted as SARIF results; `PASS` and `NOT_APPLICABLE` are retained in the JSON report but omitted from SARIF results. Severity maps to SARIF levels (`HIGH`/`CRITICAL` → `error`, `MEDIUM`/`LOW` → `warning`, `INFO` → `note`). The SARIF run properties include the same audit summary counters. Both machine-readable formats use the same structured finding store and automation exit-code policy.
+
+### Rule management
+
+All rules are enabled by default. Use `--disable-rule=ID` or `--enable-rule=ID` to override an individual rule. Use `--min-severity=LEVEL` to exclude structured findings below the selected severity from JSON/SARIF reports and summary counters; checks still execute, and human-readable text remains unchanged, so this option is a reporting filter, not a performance control. CLI rule overrides and the CLI severity threshold take precedence over values loaded from `--config=FILE`.
+
+Configuration files accept one setting per line, with blank lines and comments supported:
+
+```ini
+# Disable checks that are not relevant to this host.
+disable_rule = SSC-FILE-PERMISSIONS-PASSWD
+enable_rule = SSC-SSH-CONFIG
+minimum_severity = MEDIUM
+```
+
+Supported keys are `enable_rule`, `disable_rule`, and `minimum_severity`. Rule IDs are case-sensitive. Unknown keys, malformed lines, invalid IDs, unsupported severity values, unreadable files, and overlong lines cause the audit to stop with exit code `2`. See `slacksecchk.conf.example` for a complete starter file.
 
 ## Usage
 

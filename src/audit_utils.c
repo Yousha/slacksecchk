@@ -40,6 +40,15 @@ static size_t audit_findings_count = 0;
 static char audit_current_rule[AUDIT_RULE_ID_SIZE] = "SSC-GENERAL-0000";
 static char audit_current_category[AUDIT_CATEGORY_SIZE] = "general";
 
+typedef struct {
+    char rule_id[AUDIT_RULE_ID_SIZE];
+    int enabled;
+} audit_rule_override_t;
+
+static audit_rule_override_t audit_rule_overrides[AUDIT_RULE_OVERRIDE_MAX];
+static size_t audit_rule_override_count = 0;
+static int audit_minimum_severity = 0;
+
 static void audit_copy_field(char *target, size_t target_size, const char *source) {
     if (target_size == 0)
         return;
@@ -67,6 +76,27 @@ static int audit_severity_valid(const char *severity) {
          strcmp(severity, AUDIT_SEVERITY_CRITICAL) == 0);
 }
 
+static int audit_severity_rank(const char *severity) {
+    if (severity == NULL) return -1;
+    if (strcasecmp(severity, AUDIT_SEVERITY_INFO) == 0) return 0;
+    if (strcasecmp(severity, AUDIT_SEVERITY_LOW) == 0) return 1;
+    if (strcasecmp(severity, AUDIT_SEVERITY_MEDIUM) == 0) return 2;
+    if (strcasecmp(severity, AUDIT_SEVERITY_HIGH) == 0) return 3;
+    if (strcasecmp(severity, AUDIT_SEVERITY_CRITICAL) == 0) return 4;
+    return -1;
+}
+
+static int audit_rule_id_valid(const char *rule_id) {
+    if (rule_id == NULL || rule_id[0] == '\\0' ||
+        strlen(rule_id) >= AUDIT_RULE_ID_SIZE)
+        return 0;
+    for (const unsigned char *p = (const unsigned char *)rule_id; *p; p++) {
+        if (!((*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '-'))
+            return 0;
+    }
+    return 1;
+}
+
 static int audit_field_terminated(const char *field, size_t size) {
     return field != NULL && memchr(field, '\0', size) != NULL;
 }
@@ -83,6 +113,7 @@ static void audit_update_summary(const char *status) {
 
 void audit_reset_summary(void) {
     memset(&audit_summary, 0, sizeof(audit_summary));
+    audit_rule_config_reset();
     memset(audit_findings, 0, sizeof(audit_findings));
     audit_findings_count = 0;
     audit_copy_field(audit_current_rule, sizeof(audit_current_rule), "SSC-GENERAL-0000");
@@ -129,6 +160,10 @@ int audit_finding_add(const audit_finding_t *finding) {
     audit_copy_field(stored->evidence, sizeof(stored->evidence), finding->evidence);
     audit_copy_field(stored->remediation, sizeof(stored->remediation), finding->remediation);
     audit_copy_field(stored->references, sizeof(stored->references), finding->references);
+    if (audit_severity_rank(stored->severity) < audit_minimum_severity) {
+        memset(stored, 0, sizeof(*stored));
+        return 0;
+    }
     audit_findings_count++;
     audit_update_summary(stored->status);
     return 0;
@@ -438,6 +473,92 @@ int audit_printf(const char *format, ...) {
     free(plain);
     va_end(args);
     return result;
+}
+
+
+void audit_rule_config_reset(void) {
+    memset(audit_rule_overrides, 0, sizeof(audit_rule_overrides));
+    audit_rule_override_count = 0;
+    audit_minimum_severity = 0;
+}
+
+int audit_rule_set_enabled(const char *rule_id, int enabled) {
+    if (!audit_rule_id_valid(rule_id))
+        return -1;
+    for (size_t i = 0; i < audit_rule_override_count; i++) {
+        if (strcmp(audit_rule_overrides[i].rule_id, rule_id) == 0) {
+            audit_rule_overrides[i].enabled = enabled != 0;
+            return 0;
+        }
+    }
+    if (audit_rule_override_count >= AUDIT_RULE_OVERRIDE_MAX)
+        return -1;
+    audit_copy_field(audit_rule_overrides[audit_rule_override_count].rule_id,
+                     sizeof(audit_rule_overrides[audit_rule_override_count].rule_id),
+                     rule_id);
+    audit_rule_overrides[audit_rule_override_count].enabled = enabled != 0;
+    audit_rule_override_count++;
+    return 0;
+}
+
+int audit_rule_is_enabled(const char *rule_id) {
+    if (!audit_rule_id_valid(rule_id))
+        return 0;
+    for (size_t i = 0; i < audit_rule_override_count; i++) {
+        if (strcmp(audit_rule_overrides[i].rule_id, rule_id) == 0)
+            return audit_rule_overrides[i].enabled;
+    }
+    return 1;
+}
+
+int audit_rule_set_minimum_severity(const char *severity) {
+    int rank = audit_severity_rank(severity);
+    if (rank < 0)
+        return -1;
+    audit_minimum_severity = rank;
+    return 0;
+}
+
+int audit_rule_load_config(FILE *stream) {
+    if (stream == NULL)
+        return -1;
+
+    char line[1024];
+    int status;
+    while ((status = audit_read_config_line(stream, line, sizeof(line))) == 1) {
+        char *active = audit_trim(line);
+        if (*active == '\0' || *active == '#')
+            continue;
+        char *comment = strchr(active, '#');
+        if (comment != NULL)
+            *comment = '\0';
+        active = audit_trim(active);
+        if (*active == '\0')
+            continue;
+
+        char *equals = strchr(active, '=');
+        if (equals == NULL)
+            return -1;
+        *equals = '\0';
+        char *key = audit_trim(active);
+        char *value = audit_trim(equals + 1);
+        if (*key == '\0' || *value == '\0')
+            return -1;
+
+        if (strcmp(key, "enable_rule") == 0) {
+            if (audit_rule_set_enabled(value, 1) != 0)
+                return -1;
+        } else if (strcmp(key, "disable_rule") == 0) {
+            if (audit_rule_set_enabled(value, 0) != 0)
+                return -1;
+        } else if (strcmp(key, "minimum_severity") == 0) {
+            if (audit_rule_set_minimum_severity(value) != 0)
+                return -1;
+        } else {
+            return -1;
+        }
+    }
+    return status == 0 ? 0 : -1;
 }
 
 int audit_has_mount_option(const char *options, const char *wanted) {
