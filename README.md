@@ -71,7 +71,7 @@ Useful Make targets:
 | `--format=sarif` | Emit a SARIF 2.1.0 report for code-scanning and CI integrations. |
 | `--config=FILE` | Load rule settings from a configuration file. |
 | `--enable-rule=ID`, `--disable-rule=ID` | Enable or disable an individual rule. |
-| `--min-severity=LEVEL` | Include findings at or above INFO, LOW, MEDIUM, HIGH, or CRITICAL.
+| `--min-severity=LEVEL` | Include structured findings at or above INFO, LOW, MEDIUM, HIGH, or CRITICAL. |
 
 Automatic color detection also respects `NO_COLOR` and `TERM=dumb`. Unknown options print usage information and return exit code `2`.
 
@@ -89,7 +89,7 @@ SARIF mode emits a SARIF 2.1.0 document with a deduplicated tool rule catalog an
 
 ### Rule management
 
-All rules are enabled by default. Use `--disable-rule=ID` or `--enable-rule=ID` to override an individual rule. Use `--min-severity=LEVEL` to exclude findings below the selected severity from the report and summary counters; checks still execute, so this option is a reporting filter, not a performance control. CLI rule overrides and the CLI severity threshold take precedence over values loaded from `--config=FILE`.
+All rules are enabled by default. Use `--disable-rule=ID` or `--enable-rule=ID` to override an individual rule. Use `--min-severity=LEVEL` to exclude structured findings below the selected severity from JSON/SARIF reports and summary counters; checks still execute, and human-readable text remains unchanged, so this option is a reporting filter, not a performance control. CLI rule overrides and the CLI severity threshold take precedence over values loaded from `--config=FILE`.
 
 Configuration files accept one setting per line, with blank lines and comments supported:
 
