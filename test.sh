@@ -41,6 +41,15 @@ else
 fi
 echo "PASS - invalid option returns exit code 2"
 
+profile_status=0
+"$BINARY" --profile=custom >"$OUTPUT" 2>&1 || profile_status=$?
+if [[ $profile_status -ne 2 ]]; then
+    echo "FAIL - removed --profile option was accepted"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - removed --profile option is rejected"
+
 if ! NO_COLOR=1 SLACKSECCHK_TEST_MODE=1 "$BINARY" >"$OUTPUT" 2>&1; then
     echo "FAIL - NO_COLOR audit execution"
     cat "$OUTPUT"
@@ -159,6 +168,17 @@ if [[ $cli_status -gt 2 ]] || grep -Fq '"rule_id":"SSC-FILE-PERMISSIONS-PASSWD"'
     exit 1
 fi
 echo "PASS - CLI rule override"
+
+enable_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json --disable-rule=SSC-FILE-PERMISSIONS-PASSWD --enable-rule=SSC-SSH-CONFIG >"$OUTPUT" 2>&1 || enable_status=$?
+if [[ $enable_status -gt 2 ]] ||
+   ! grep -Fq '"rule_id":"SSC-SSH-CONFIG"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-FILE-PERMISSIONS-PASSWD"' "$OUTPUT"; then
+    echo "FAIL - explicit rule enable/disable controls did not work"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - explicit rule enable/disable controls"
 
 
 if ! SLACKSECCHK_TEST_MODE=1 PATH="$TEST_DIR/bin:$PATH" "$BINARY" >"$OUTPUT" 2>&1; then
