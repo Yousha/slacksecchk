@@ -785,12 +785,32 @@ int audit_pam_has_module(FILE *stream, const char *module) {
         if (comment != NULL)
             *comment = '\0';
 
-        char *save = NULL;
-        char *type = strtok_r(active, " \t", &save);
-        char *control = strtok_r(NULL, " \t", &save);
-        char *module_path = strtok_r(NULL, " \t", &save);
-        if (type != NULL && control != NULL && module_path != NULL &&
-            strcmp(module_path, module) == 0)
+        char *cursor = active;
+        while (isspace((unsigned char)*cursor))
+            cursor++;
+        if (*cursor == '\0')
+            continue;
+        while (*cursor != '\0' && !isspace((unsigned char)*cursor))
+            cursor++;
+        while (isspace((unsigned char)*cursor))
+            cursor++;
+        if (*cursor == '[') {
+            char *control_end = strchr(cursor, ']');
+            if (control_end == NULL)
+                return -1;
+            cursor = control_end + 1;
+        } else {
+            while (*cursor != '\0' && !isspace((unsigned char)*cursor))
+                cursor++;
+        }
+        while (isspace((unsigned char)*cursor))
+            cursor++;
+        char *module_path = cursor;
+        while (*cursor != '\0' && !isspace((unsigned char)*cursor))
+            cursor++;
+        size_t module_length = (size_t)(cursor - module_path);
+        if (module_length == strlen(module) &&
+            strncmp(module_path, module, module_length) == 0)
             return 1;
     }
     return status == 0 ? 0 : -1;
