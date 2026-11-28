@@ -73,7 +73,9 @@ void check_service(const char *service_name) {
       printf(COLOR_YELLOW "Notice: invalid service name; status is unverified.\n" COLOR_RESET);
       return;
    }
-   const char *argv[] = {"pgrep", "-x", "--", service_name, NULL};
+   /* Slackware's SSH daemon process is sshd, not the service label "ssh". */
+   const char *process_name = strcmp(service_name, "ssh") == 0 ? "sshd" : service_name;
+   const char *argv[] = {"pgrep", "-x", "--", process_name, NULL};
    int status = audit_run_command(argv, 1);
    if (status == 0)
       printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
