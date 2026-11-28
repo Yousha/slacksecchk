@@ -427,10 +427,12 @@ static void test_compliance_profiles(void) {
     /* Assert */
     ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 0);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-FILE-PERMISSIONS-PASSWD") == 0);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-FUTURE-RULE") == 0);
     ASSERT_TRUE(audit_rule_apply_profile("cis-inspired") == 0);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 1);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-FILE-PERMISSIONS-SHADOW") == 1);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-SLACKPKG-INSTALLED") == 0);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-FUTURE-RULE") == 0);
     ASSERT_TRUE(audit_rule_apply_profile("slackware-baseline") == 0);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-SLACKPKG-INSTALLED") == 1);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-LEGACY-TRUST-FILES") == 1);
