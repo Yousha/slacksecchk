@@ -98,6 +98,8 @@ int main(int argc, char *argv[]) {
          override_enabled[override_count++] = enabled;
       } else if (strncmp(argv[i], "--min-severity=", 15) == 0 && argv[i][15] != '\0') {
          minimum_severity = argv[i] + 15;
+      } else if (strncmp(argv[i], "--profile=", 10) == 0 && argv[i][10] != '\0') {
+         profile_name = argv[i] + 10;
       } else {
          fprintf(stderr, "slacksecchk: unknown option: %s\n", argv[i]);
          print_usage(stderr);
