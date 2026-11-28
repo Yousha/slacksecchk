@@ -73,7 +73,8 @@ void check_packages_dir_permissions() {
    for (int i = 0; dirs[i]; i++) {
       struct stat st;
       if (stat(dirs[i], &st) != 0) {
-         if (errno != ENOENT && errno != ENOTDIR)
+         if ((i == 0 && (errno == ENOENT || errno == ENOTDIR)) ||
+             (errno != ENOENT && errno != ENOTDIR))
             incomplete = 1;
          continue;
       }
