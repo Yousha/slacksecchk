@@ -341,10 +341,17 @@ static void test_legacy_finding_accuracy(void) {
         ASSERT_TRUE(strstr(finding->remediation, "sshd") != NULL);
         ASSERT_TRUE(strstr(finding->references, "sshd_config") != NULL);
     }
-    ASSERT_TRUE(strcmp(audit_finding_get(1)->status, AUDIT_STATUS_WARN) == 0);
-    ASSERT_TRUE(strcmp(audit_finding_get(2)->status, AUDIT_STATUS_ERROR) == 0);
-    ASSERT_TRUE(strcmp(audit_finding_get(3)->status, AUDIT_STATUS_INFO) == 0);
-    ASSERT_TRUE(strcmp(audit_finding_get(4)->status, AUDIT_STATUS_NOT_APPLICABLE) == 0);
+    const audit_finding_t *warning = audit_finding_get(1);
+    const audit_finding_t *error = audit_finding_get(2);
+    const audit_finding_t *information = audit_finding_get(3);
+    const audit_finding_t *not_applicable = audit_finding_get(4);
+    ASSERT_TRUE(warning != NULL && strcmp(warning->status, AUDIT_STATUS_WARN) == 0);
+    ASSERT_TRUE(error != NULL && strcmp(error->status, AUDIT_STATUS_ERROR) == 0);
+    ASSERT_TRUE(information != NULL && strcmp(information->status, AUDIT_STATUS_INFO) == 0);
+    ASSERT_TRUE(not_applicable != NULL &&
+                strcmp(not_applicable->status, AUDIT_STATUS_NOT_APPLICABLE) == 0);
+    ASSERT_TRUE(not_applicable != NULL &&
+                strcmp(not_applicable->title, "feature is not installed.") == 0);
     ASSERT_TRUE(summary.failed == 1);
     ASSERT_TRUE(summary.unverified == 2);
     ASSERT_TRUE(summary.passed == 0);
