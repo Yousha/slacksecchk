@@ -527,22 +527,22 @@ int audit_rule_load_config(FILE *stream) {
     int status;
     while ((status = audit_read_config_line(stream, line, sizeof(line))) == 1) {
         char *active = audit_trim(line);
-        if (*active == '\\0' || *active == '#')
+        if (*active == '\0' || *active == '#')
             continue;
         char *comment = strchr(active, '#');
         if (comment != NULL)
-            *comment = '\\0';
+            *comment = '\0';
         active = audit_trim(active);
-        if (*active == '\\0')
+        if (*active == '\0')
             continue;
 
         char *equals = strchr(active, '=');
         if (equals == NULL)
             return -1;
-        *equals = '\\0';
+        *equals = '\0';
         char *key = audit_trim(active);
         char *value = audit_trim(equals + 1);
-        if (*key == '\\0' || *value == '\\0')
+        if (*key == '\0' || *value == '\0')
             return -1;
 
         if (strcmp(key, "enable_rule") == 0) {
