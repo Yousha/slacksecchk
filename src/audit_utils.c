@@ -453,27 +453,33 @@ static void audit_record_legacy_output(const char *message) {
     const char *marker = NULL;
     const char *status = NULL;
     const char *severity = AUDIT_SEVERITY_INFO;
+    size_t marker_length = 0;
     if ((marker = strstr(clean, "PASSED!")) != NULL) {
         status = AUDIT_STATUS_PASS;
+        marker_length = strlen("PASSED!");
     } else if ((marker = strstr(clean, "FAILED!")) != NULL) {
         status = AUDIT_STATUS_FAIL;
         severity = AUDIT_SEVERITY_HIGH;
+        marker_length = strlen("FAILED!");
     } else if ((marker = strstr(clean, "Notice:")) != NULL) {
         status = AUDIT_STATUS_WARN;
         severity = AUDIT_SEVERITY_MEDIUM;
+        marker_length = strlen("Notice:");
     } else if ((marker = strstr(clean, "Error:")) != NULL) {
         status = AUDIT_STATUS_ERROR;
         severity = AUDIT_SEVERITY_MEDIUM;
+        marker_length = strlen("Error:");
     } else if ((marker = strstr(clean, "NOT APPLICABLE:")) != NULL) {
         status = AUDIT_STATUS_NOT_APPLICABLE;
+        marker_length = strlen("NOT APPLICABLE:");
     } else if ((marker = strstr(clean, "Info:")) != NULL) {
         status = AUDIT_STATUS_INFO;
+        marker_length = strlen("Info:");
     }
     if (status == NULL)
         return;
 
-    while (*marker != '\0' && !isspace((unsigned char)*marker))
-        marker++;
+    marker += marker_length;
     while (*marker == ' ' || *marker == '\t')
         marker++;
 
