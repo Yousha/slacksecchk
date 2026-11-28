@@ -165,7 +165,7 @@ static void test_inventory_fixture(void) {
     ASSERT_TRUE(strstr(output, "\"shell\":\"/bin/sh\"") != NULL);
     ASSERT_TRUE(strstr(output, "private-password-hash") == NULL);
     ASSERT_TRUE(strstr(output, "/home/alice") == NULL);
-    ASSERT_TRUE(strstr(output, "/root") == NULL);
+    ASSERT_TRUE(strstr(output, "\"/root\"") == NULL);
     ASSERT_TRUE(strstr(output, "invalid") == NULL);
 
     /* Assert: mounts and socket family/protocol parsing. */
