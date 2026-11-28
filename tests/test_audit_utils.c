@@ -402,6 +402,12 @@ static void test_rule_management(void) {
     ASSERT_TRUE(audit_finding_count() == 1);
 
     /* Invalid configuration must fail rather than silently ignore typos. */
+    config = fixture_stream("profile = custom\n");
+    ASSERT_TRUE(config != NULL);
+    if (config != NULL) {
+        ASSERT_TRUE(audit_rule_load_config(config) == -1);
+        fclose(config);
+    }
     config = fixture_stream("unknown_setting = true\n");
     ASSERT_TRUE(config != NULL);
     if (config != NULL) {
