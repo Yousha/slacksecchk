@@ -97,7 +97,7 @@ static int audit_severity_rank(const char *severity) {
 }
 
 static int audit_rule_id_valid(const char *rule_id) {
-    if (rule_id == NULL || rule_id[0] == '\\0' ||
+    if (rule_id == NULL || rule_id[0] == '\0' ||
         strlen(rule_id) >= AUDIT_RULE_ID_SIZE)
         return 0;
     for (const unsigned char *p = (const unsigned char *)rule_id; *p; p++) {
