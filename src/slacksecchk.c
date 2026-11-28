@@ -46,7 +46,8 @@ static void print_usage(FILE *stream) {
       "      --config=FILE    Load rule settings from FILE.\n"
       "      --enable-rule=ID Enable one audit rule.\n"
       "      --disable-rule=ID Disable one audit rule.\n"
-      "      --min-severity=LEVEL Filter findings below INFO, LOW, MEDIUM, HIGH, or CRITICAL.\n");
+      "      --min-severity=LEVEL Filter findings below INFO, LOW, MEDIUM, HIGH, or CRITICAL.\n"
+      "      --profile=NAME   Select slackware-baseline, cis-inspired, or custom.\n");
 }
 
 /**
