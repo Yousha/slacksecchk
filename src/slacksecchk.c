@@ -46,7 +46,8 @@ static void print_usage(FILE *stream) {
       "      --config=FILE    Load rule settings from FILE.\n"
       "      --enable-rule=ID Enable one audit rule.\n"
       "      --disable-rule=ID Disable one audit rule.\n"
-      "      --min-severity=LEVEL Filter findings below INFO, LOW, MEDIUM, HIGH, or CRITICAL.\n");
+      "      --min-severity=LEVEL Filter findings below INFO, LOW, MEDIUM, HIGH, or CRITICAL.\n"
+      "      --profile=NAME   Select slackware-baseline, cis-inspired, or custom.\n");
 }
 
 /**
@@ -61,6 +62,7 @@ int main(int argc, char *argv[]) {
    int output_format = 0; /* 0=text, 1=JSON, 2=SARIF */
    const char *config_path = NULL;
    const char *minimum_severity = NULL;
+   const char *profile_name = NULL;
    const char *override_ids[AUDIT_RULE_OVERRIDE_MAX];
    int override_enabled[AUDIT_RULE_OVERRIDE_MAX];
    size_t override_count = 0;
@@ -96,6 +98,8 @@ int main(int argc, char *argv[]) {
          override_enabled[override_count++] = enabled;
       } else if (strncmp(argv[i], "--min-severity=", 15) == 0 && argv[i][15] != '\0') {
          minimum_severity = argv[i] + 15;
+      } else if (strncmp(argv[i], "--profile=", 10) == 0 && argv[i][10] != '\0') {
+         profile_name = argv[i] + 10;
       } else {
          fprintf(stderr, "slacksecchk: unknown option: %s\n", argv[i]);
          print_usage(stderr);
@@ -120,6 +124,10 @@ int main(int argc, char *argv[]) {
          return 2;
       }
       fclose(config);
+   }
+   if (profile_name != NULL && audit_rule_apply_profile(profile_name) != 0) {
+      fprintf(stderr, "slacksecchk: unknown compliance profile: %s\\n", profile_name);
+      return 2;
    }
    for (size_t i = 0; i < override_count; i++) {
       if (audit_rule_set_enabled(override_ids[i], override_enabled[i]) != 0) {

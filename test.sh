@@ -160,6 +160,28 @@ if [[ $cli_status -gt 2 ]] || grep -Fq '"rule_id":"SSC-FILE-PERMISSIONS-PASSWD"'
 fi
 echo "PASS - CLI rule override"
 
+# Compliance profile selection and explicit custom rule selection.
+profile_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json --profile=custom --enable-rule=SSC-SSH-CONFIG >"$OUTPUT" 2>&1 || profile_status=$?
+if [[ $profile_status -gt 2 ]] ||
+   ! grep -Fq '"rule_id":"SSC-SSH-CONFIG"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-FILE-PERMISSIONS-PASSWD"' "$OUTPUT"; then
+    echo "FAIL - custom compliance profile did not isolate enabled rules"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - custom compliance profile"
+
+profile_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json --profile=unknown >"$OUTPUT" 2>&1 || profile_status=$?
+if [[ $profile_status -ne 2 ]]; then
+    echo "FAIL - unknown compliance profile did not return exit code 2"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - unknown compliance profile is rejected"
+
+
 
 if ! SLACKSECCHK_TEST_MODE=1 PATH="$TEST_DIR/bin:$PATH" "$BINARY" >"$OUTPUT" 2>&1; then
     echo "FAIL - audit returned a non-zero exit status"
