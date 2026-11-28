@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "audit_utils.h"
+#include "system_inventory.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -18,6 +19,11 @@
 #include <stdarg.h>
 
 static int audit_color_mode = AUDIT_COLOR_AUTO;
+static int audit_include_inventory = 0;
+
+void audit_set_inventory_output(int enabled) {
+    audit_include_inventory = enabled != 0;
+}
 
 void audit_set_color_mode(int mode) {
     if (mode >= AUDIT_COLOR_AUTO && mode <= AUDIT_COLOR_NEVER)
@@ -259,7 +265,13 @@ int audit_write_json_summary(FILE *stream, const char *version) {
             audit_json_write_finding(stream, &audit_findings[i]) != 0)
             return -1;
     }
-    return fputs("]}\n", stream) == EOF ? -1 : 0;
+    if (fputc(']', stream) == EOF) return -1;
+    if (audit_include_inventory) {
+        if (fputs(",\"inventory\":", stream) == EOF ||
+            audit_write_inventory_json(stream, "/") != 0)
+            return -1;
+    }
+    return fputs("}\n", stream) == EOF ? -1 : 0;
 }
 
 static const char *audit_sarif_level(const char *severity) {
