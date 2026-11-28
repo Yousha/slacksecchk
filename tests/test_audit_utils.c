@@ -359,11 +359,11 @@ static void test_sarif_report(void) {
 static void test_rule_management(void) {
     /* Arrange */
     FILE *config = fixture_stream(
-        "# SlackSecChk rule settings\\n"
-        "disable_rule = SSC-SSH-CONFIG\\n"
-        "enable_rule = SSC-SSH-CONFIG\\n"
-        "disable_rule = SSC-EMPTY-PASSWORDS # account policy\\n"
-        "minimum_severity = HIGH\\n");
+        "# SlackSecChk rule settings\n"
+        "disable_rule = SSC-SSH-CONFIG\n"
+        "enable_rule = SSC-SSH-CONFIG\n"
+        "disable_rule = SSC-EMPTY-PASSWORDS # account policy\n"
+        "minimum_severity = HIGH\n");
 
     audit_reset_summary();
 
@@ -402,7 +402,7 @@ static void test_rule_management(void) {
     ASSERT_TRUE(audit_finding_count() == 1);
 
     /* Invalid configuration must fail rather than silently ignore typos. */
-    config = fixture_stream("unknown_setting = true\\n");
+    config = fixture_stream("unknown_setting = true\n");
     ASSERT_TRUE(config != NULL);
     if (config != NULL) {
         ASSERT_TRUE(audit_rule_load_config(config) == -1);
