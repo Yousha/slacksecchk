@@ -103,7 +103,8 @@ if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
    ! grep -Fq '"unverified":' "$OUTPUT" ||
    ! grep -Fq '"findings":[' "$OUTPUT" ||
    ! grep -Fq '"rule_id":' "$OUTPUT" ||
-   ! grep -Fq '"evidence":' "$OUTPUT"; then
+   ! grep -Fq '"evidence":' "$OUTPUT" ||
+   grep -Fq '"inventory":' "$OUTPUT"; then
     echo "FAIL - JSON output is not a single valid-shaped summary document"
     cat "$OUTPUT"
     exit 1
@@ -134,25 +135,55 @@ inventory_status=0
 "$BINARY" --inventory >"$OUTPUT" 2>&1 || inventory_status=$?
 if [[ $inventory_status -ne 0 ]] ||
    [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
+   ! grep -Fq '"tool":"slacksecchk"' "$OUTPUT" ||
    ! grep -Fq '"schema_version":1' "$OUTPUT" ||
    ! grep -Fq '"inventory":{' "$OUTPUT" ||
-   grep -Fq '"findings":[' "$OUTPUT"; then
+   ! grep -Fq '"system":{' "$OUTPUT" ||
+   ! grep -Fq '"cpu":{' "$OUTPUT" ||
+   ! grep -Fq '"memory":{' "$OUTPUT" ||
+   grep -Fq '"findings":[' "$OUTPUT" ||
+   grep -Fq 'Auditing system security' "$OUTPUT"; then
     echo "FAIL - standalone inventory output"
     cat "$OUTPUT"
     exit 1
 fi
 echo "PASS - standalone inventory output"
 
+# --inventory with --format=text must remain inventory-only.
+text_inventory_status=0
+"$BINARY" --inventory --format=text >"$OUTPUT" 2>&1 || text_inventory_status=$?
+if [[ $text_inventory_status -ne 0 ]] ||
+   ! grep -Fq '"inventory":{' "$OUTPUT" ||
+   grep -Fq '"findings":[' "$OUTPUT"; then
+    echo "FAIL - inventory with explicit text format"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - inventory with explicit text format"
+
 combined_status=0
 SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json --inventory >"$OUTPUT" 2>&1 || combined_status=$?
 if [[ $combined_status -gt 2 ]] ||
+   ! grep -Fq '"schema_version":2' "$OUTPUT" ||
    ! grep -Fq '"findings":[' "$OUTPUT" ||
-   ! grep -Fq '"inventory":{' "$OUTPUT"; then
+   ! grep -Fq '"inventory":{"schema_version":1' "$OUTPUT"; then
     echo "FAIL - combined audit and inventory JSON output"
     cat "$OUTPUT"
     exit 1
 fi
 echo "PASS - combined audit and inventory JSON output"
+
+# Verify option order does not change combined JSON behavior.
+combined_reverse_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --inventory --format=json >"$OUTPUT" 2>&1 || combined_reverse_status=$?
+if [[ $combined_reverse_status -gt 2 ]] ||
+   ! grep -Fq '"findings":[' "$OUTPUT" ||
+   ! grep -Fq '"inventory":{"schema_version":1' "$OUTPUT"; then
+    echo "FAIL - combined JSON output with reversed option order"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - combined JSON output with reversed option order"
 
 if "$BINARY" --format=sarif --inventory >"$OUTPUT" 2>&1; then
     echo "FAIL - incompatible SARIF inventory option was accepted"
