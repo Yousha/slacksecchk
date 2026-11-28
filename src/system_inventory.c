@@ -172,6 +172,7 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
         char *password = strtok_r(NULL, ":", &save);
         char *id_text = strtok_r(NULL, ":", &save);
         char *gid_text = groups ? NULL : strtok_r(NULL, ":", &save);
+        char *gecos = groups ? NULL : strtok_r(NULL, ":", &save);
         char *home = groups ? NULL : strtok_r(NULL, ":", &save);
         char *shell = groups ? NULL : strtok_r(NULL, ":\r\n", &save);
         if (name == NULL || password == NULL || id_text == NULL) continue;
@@ -194,6 +195,7 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
                 json_string(stream, shell != NULL ? shell : "") != 0) {
                 fclose(file); return -1;
             }
+            (void)gecos;
             (void)home;
         }
         if (fputc('}', stream) == EOF) { fclose(file); return -1; }
