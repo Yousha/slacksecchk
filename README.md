@@ -72,7 +72,6 @@ Useful Make targets:
 | `--config=FILE` | Load rule settings from a configuration file. |
 | `--enable-rule=ID`, `--disable-rule=ID` | Enable or disable an individual rule. |
 | `--min-severity=LEVEL` | Include structured findings at or above INFO, LOW, MEDIUM, HIGH, or CRITICAL. |
-| `--profile=NAME` | Select `slackware-baseline`, `cis-inspired`, or `custom`. |
 
 Automatic color detection also respects `NO_COLOR` and `TERM=dumb`. Unknown options print usage information and return exit code `2`.
 
@@ -101,29 +100,8 @@ enable_rule = SSC-SSH-CONFIG
 minimum_severity = MEDIUM
 ```
 
-Supported keys are `profile`, `enable_rule`, `disable_rule`, and `minimum_severity`. Rule IDs are case-sensitive. Unknown keys, malformed lines, invalid IDs, unsupported severity values, unreadable files, and overlong lines cause the audit to stop with exit code `2`. See `slacksecchk.conf.example` for a complete starter file.
+Supported keys are `enable_rule`, `disable_rule`, and `minimum_severity`. Rule IDs are case-sensitive. Unknown keys, malformed lines, invalid IDs, unsupported severity values, unreadable files, and overlong lines cause the audit to stop with exit code `2`. See `slacksecchk.conf.example` for a complete starter file.
 
-
-### Compliance profiles
-
-Select a built-in profile with `--profile=NAME` or `profile = NAME` in the configuration file:
-
-- `slackware-baseline`: enables all currently implemented Slackware-specific and general audit checks.
-- `cis-inspired`: enables a curated subset of checks related to common CIS hardening areas. It is not a CIS benchmark implementation and does not establish CIS compliance.
-- `custom`: disables all registered checks; enable the rules required by your local policy using `enable_rule` entries or CLI overrides.
-
-A profile is applied before individual rule overrides. Configuration entries following `profile` can override its rule selection. CLI `--profile` is applied after the configuration file, and explicit `--enable-rule` / `--disable-rule` options are applied last.
-
-Example:
-
-```ini
-profile = custom
-enable_rule = SSC-SSH-CONFIG
-enable_rule = SSC-FILE-PERMISSIONS-SHADOW
-minimum_severity = MEDIUM
-```
-
-Profiles only select existing checks; they do not add checks or guarantee complete coverage of any external benchmark. The available rule inventory is the set of stable rule IDs used by the current audit entry point.
 
 ## Usage
 
