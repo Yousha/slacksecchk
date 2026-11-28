@@ -131,6 +131,36 @@ if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
 fi
 echo "PASS - SARIF 2.1.0 output and audit exit status"
 
+# Rule-management CLI options and config-file behavior.
+cat >"$TEST_DIR/slacksecchk.conf" <<'EOF'
+disable_rule = SSC-FILE-PERMISSIONS-PASSWD
+minimum_severity = HIGH
+EOF
+config_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json --config="$TEST_DIR/slacksecchk.conf" >"$OUTPUT" 2>&1 || config_status=$?
+if [[ $config_status -gt 2 ]] ||
+   grep -Fq '"rule_id":"SSC-FILE-PERMISSIONS-PASSWD"' "$OUTPUT"; then
+    echo "FAIL - rule configuration was not applied"
+    cat "$OUTPUT"
+    exit 1
+fi
+if grep -Fq '"severity":"LOW"' "$OUTPUT" || grep -Fq '"severity":"MEDIUM"' "$OUTPUT" || grep -Fq '"severity":"INFO"' "$OUTPUT"; then
+    echo "FAIL - minimum severity filter was not applied"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - config file disables rules and filters minimum severity"
+
+cli_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json --disable-rule=SSC-FILE-PERMISSIONS-PASSWD >"$OUTPUT" 2>&1 || cli_status=$?
+if [[ $cli_status -gt 2 ]] || grep -Fq '"rule_id":"SSC-FILE-PERMISSIONS-PASSWD"' "$OUTPUT"; then
+    echo "FAIL - --disable-rule was not applied"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - CLI rule override"
+
+
 if ! SLACKSECCHK_TEST_MODE=1 PATH="$TEST_DIR/bin:$PATH" "$BINARY" >"$OUTPUT" 2>&1; then
     echo "FAIL - audit returned a non-zero exit status"
     cat "$OUTPUT"
