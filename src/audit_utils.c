@@ -769,9 +769,9 @@ int audit_config_has_directive(FILE *stream, const char *directive, int require_
     return status == 0 ? 0 : -1;
 }
 
-int audit_config_has_token(FILE *stream, const char *token) {
-    if (stream == NULL || token == NULL || token[0] == '\0' ||
-        strpbrk(token, " \t\r\n#") != NULL)
+int audit_pam_has_module(FILE *stream, const char *module) {
+    if (stream == NULL || module == NULL || module[0] == '\0' ||
+        strpbrk(module, " \t\r\n#") != NULL)
         return -1;
 
     char line[1024];
@@ -786,12 +786,12 @@ int audit_config_has_token(FILE *stream, const char *token) {
             *comment = '\0';
 
         char *save = NULL;
-        for (char *part = strtok_r(active, " \t", &save);
-             part != NULL;
-             part = strtok_r(NULL, " \t", &save)) {
-            if (strcmp(part, token) == 0)
-                return 1;
-        }
+        char *type = strtok_r(active, " \t", &save);
+        char *control = strtok_r(NULL, " \t", &save);
+        char *module_path = strtok_r(NULL, " \t", &save);
+        if (type != NULL && control != NULL && module_path != NULL &&
+            strcmp(module_path, module) == 0)
+            return 1;
     }
     return status == 0 ? 0 : -1;
 }
