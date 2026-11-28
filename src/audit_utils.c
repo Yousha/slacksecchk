@@ -510,7 +510,7 @@ int audit_rule_is_enabled(const char *rule_id) {
         if (strcmp(audit_rule_overrides[i].rule_id, rule_id) == 0)
             return audit_rule_overrides[i].enabled;
     }
-    return 1;
+    return audit_profile_default_enabled;
 }
 
 int audit_rule_set_minimum_severity(const char *severity) {
