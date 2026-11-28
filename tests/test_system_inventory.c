@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "system_inventory.h"
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,11 +19,23 @@ static int make_directory(const char *path) {
 }
 
 static int write_file(const char *path, const char *contents, mode_t mode) {
-    FILE *file = fopen(path, "w");
-    if (file == NULL) return 0;
-    int ok = fputs(contents, file) != EOF && fclose(file) == 0;
-    if (!ok) return 0;
-    return chmod(path, mode) == 0;
+    int descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode);
+    if (descriptor < 0) return 0;
+    if (fchmod(descriptor, mode) != 0) {
+        close(descriptor);
+        unlink(path);
+        return 0;
+    }
+    FILE *file = fdopen(descriptor, "w");
+    if (file == NULL) {
+        close(descriptor);
+        unlink(path);
+        return 0;
+    }
+    int ok = fputs(contents, file) != EOF;
+    if (fclose(file) != 0) ok = 0;
+    if (!ok) unlink(path);
+    return ok;
 }
 
 static void test_inventory_fixture(void) {
