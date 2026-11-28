@@ -71,7 +71,7 @@ void check_pam_password_quality() {
          continue;
       }
       for (int m = 0; modules[m] && !found; m++) {
-         int result = audit_config_has_token(fp, modules[m]);
+         int result = audit_pam_has_module(fp, modules[m]);
          if (result == 1) {
             printf(COLOR_GREEN "  PASSED! Active module %s found in %s\n" COLOR_RESET,
                    modules[m], files[i]);
