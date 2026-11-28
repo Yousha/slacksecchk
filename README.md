@@ -117,7 +117,7 @@ Combine inventory with the normal structured audit report:
 sudo slacksecchk --format=json --inventory
 ```
 
-The inventory JSON includes the OS release, kernel, architecture, hostname, uptime, CPU model and logical processor count, memory totals, Slackware package records, executable `/etc/rc.d` service scripts, account and group names with numeric IDs and login shells, mounted filesystems, and network interface names and flags. Password hashes, credential fields, home-directory contents, process command lines, and environment variables are not collected. Collection is bounded to 256 entries per list. Missing or unreadable inventory sources produce empty lists or zero/empty metadata rather than aborting the audit. Inventory is informational and is not itself a security verdict. SARIF output cannot include inventory; use JSON for combined reports.
+The inventory JSON includes the OS release, kernel, architecture, hostname, uptime, CPU model and logical processor count, memory totals, Slackware package records, executable `/etc/rc.d` service scripts, account and group names with numeric IDs and login shells, mounted filesystems, network interface addresses and flags, and TCP listening/UDP socket endpoints (ports and kernel address fields). Password hashes, credential fields, home-directory contents, process command lines, and environment variables are not collected. Collection is bounded to 256 entries per list. Missing or unreadable inventory sources produce empty lists or zero/empty metadata rather than aborting the audit. Inventory is informational and is not itself a security verdict. SARIF output cannot include inventory; use JSON for combined reports.
 
 ## Usage
 
