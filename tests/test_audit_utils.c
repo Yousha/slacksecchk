@@ -153,6 +153,48 @@ static void test_config_directives(void) {
     if (near_match) fclose(near_match);
 }
 
+
+static void test_active_config_tokens(void) {
+    /* Arrange */
+    FILE *config = fixture_stream(
+        "# pam_pwquality.so is documented here\n"
+        "auth required pam_pwquality.so retry=3\n"
+        "password requisite pam_unix.so\n"
+        "auth optional pam_pwquality_extra.so\n"
+        "  # pam_cracklib.so disabled\n");
+    FILE *overlong = tmpfile();
+    char oversized[1200];
+    memset(oversized, 'x', sizeof(oversized) - 2);
+    oversized[sizeof(oversized) - 2] = '\n';
+    oversized[sizeof(oversized) - 1] = '\0';
+    ASSERT_TRUE(overlong != NULL);
+    if (overlong != NULL) {
+        ASSERT_TRUE(fputs(oversized, overlong) != EOF);
+        rewind(overlong);
+    }
+
+    /* Act / Assert */
+    ASSERT_TRUE(config != NULL);
+    if (config != NULL) {
+        ASSERT_TRUE(audit_config_has_token(config, "pam_pwquality.so") == 1);
+        rewind(config);
+        ASSERT_TRUE(audit_config_has_token(config, "pam_cracklib.so") == 0);
+        rewind(config);
+        ASSERT_TRUE(audit_config_has_token(config, "pam_pwquality_extra.so") == 1);
+        rewind(config);
+        ASSERT_TRUE(audit_config_has_token(config, "pam_unix.so") == 1);
+        rewind(config);
+        ASSERT_TRUE(audit_config_has_token(config, "missing.so") == 0);
+        ASSERT_TRUE(audit_config_has_token(config, "invalid token") == -1);
+        fclose(config);
+    }
+    ASSERT_TRUE(overlong != NULL && audit_config_has_token(overlong, "module.so") == -1);
+
+    /* Cleanup */
+    if (overlong != NULL)
+        fclose(overlong);
+}
+
 static void test_hosts_deny_parser(void) {
     /* Arrange */
     FILE *safe = fixture_stream("  # ignored\n\nALL : ALL # deny all\n");
@@ -544,6 +586,7 @@ int main(void) {
     test_module_name_matching();
     test_config_line_reader();
     test_config_directives();
+    test_active_config_tokens();
     test_hosts_deny_parser();
     test_overlong_config_line();
 
