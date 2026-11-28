@@ -48,7 +48,6 @@ typedef struct {
 static audit_rule_override_t audit_rule_overrides[AUDIT_RULE_OVERRIDE_MAX];
 static size_t audit_rule_override_count = 0;
 static int audit_minimum_severity = 0;
-static int audit_profile_default_enabled = 1;
 
 static void audit_copy_field(char *target, size_t target_size, const char *source) {
     if (target_size == 0)
@@ -481,7 +480,6 @@ void audit_rule_config_reset(void) {
     memset(audit_rule_overrides, 0, sizeof(audit_rule_overrides));
     audit_rule_override_count = 0;
     audit_minimum_severity = 0;
-    audit_profile_default_enabled = 1;
 }
 
 int audit_rule_set_enabled(const char *rule_id, int enabled) {
@@ -510,7 +508,7 @@ int audit_rule_is_enabled(const char *rule_id) {
         if (strcmp(audit_rule_overrides[i].rule_id, rule_id) == 0)
             return audit_rule_overrides[i].enabled;
     }
-    return audit_profile_default_enabled;
+    return 1;
 }
 
 int audit_rule_set_minimum_severity(const char *severity) {
@@ -521,97 +519,6 @@ int audit_rule_set_minimum_severity(const char *severity) {
     return 0;
 }
 
-
-static const char *const audit_cis_inspired_rule_ids[] = {
-    "SSC-FILE-PERMISSIONS-PASSWD",
-    "SSC-FILE-PERMISSIONS-SHADOW",
-    "SSC-LOG-FILES",
-    "SSC-PASSWORD-POLICY",
-    "SSC-SERVICE-SSH",
-    "SSC-DISABLED-SERVICE-TELNET",
-    "SSC-DISABLED-SERVICE-VSFTPD",
-    "SSC-USER-PASSWORD-EXPIRATION",
-    "SSC-FIREWALL-RULES",
-    "SSC-AUDITD",
-    "SSC-ACCESS-CONTROL",
-    "SSC-LOGGING",
-    "SSC-UNNECESSARY-PACKAGES",
-    "SSC-UMASK-SETTINGS",
-    "SSC-CORE-DUMPS",
-    "SSC-SSH-CONFIG",
-    "SSC-WORLD-WRITABLE-FILES",
-    "SSC-SUID-SGID-FILES",
-    "SSC-EMPTY-PASSWORDS",
-    "SSC-UNUSED-KERNEL-MODULES",
-    "SSC-PASSWORD-REUSE-POLICY",
-    "SSC-CRON-JOBS",
-    "SSC-OPEN-PORTS",
-    "SSC-BOOTLOADER-PASSWORD",
-    "SSC-SECURE-MOUNT-OPTIONS",
-    "SSC-CORE-DUMP-RESTRICTION",
-    "SSC-IP-FORWARDING",
-    "SSC-PACKET-REDIRECTION",
-    "SSC-SOURCE-ROUTED-PACKETS",
-    "SSC-ICMP-REDIRECTS",
-    "SSC-KERNEL-HARDENING-SYSCTLS",
-    "SSC-SECURETTY",
-    "SSC-LOGIN-DEFS",
-    "SSC-PAM-PASSWORD-QUALITY",
-    "SSC-UID0-USERS",
-    "SSC-SUDO-CONFIG",
-    "SSC-SSH-EFFECTIVE-CONFIG",
-    "SSC-FSTAB-SECURE-OPTIONS",
-    "SSC-TMP-SEPARATION",
-    "SSC-PROC-HIDEPID",
-    "SSC-UNEXPECTED-WORLD-WRITABLE-DIRS",
-    "SSC-LISTENING-SERVICES",
-    "SSC-SYSLOG-REMOTE",
-    "SSC-VAR-LOG-PERMISSIONS",
-    "SSC-ISSUE-FILES",
-    "SSC-LEGACY-TRUST-FILES"
-};
-
-static int audit_profile_contains(const char *const rules[], size_t count, const char *rule_id) {
-    for (size_t i = 0; i < count; i++) {
-        if (strcmp(rules[i], rule_id) == 0)
-            return 1;
-    }
-    return 0;
-}
-
-const char *audit_rule_profile_name(size_t index) {
-    static const char *const profiles[] = {
-        "slackware-baseline", "cis-inspired", "custom"
-    };
-    return index < sizeof(profiles) / sizeof(profiles[0]) ? profiles[index] : NULL;
-}
-
-size_t audit_rule_profile_count(void) {
-    return 3;
-}
-
-int audit_rule_apply_profile(const char *profile) {
-    if (profile == NULL)
-        return -1;
-    int previous_minimum_severity = audit_minimum_severity;
-    int slackware = strcmp(profile, "slackware-baseline") == 0;
-    int cis = strcmp(profile, "cis-inspired") == 0;
-    int custom = strcmp(profile, "custom") == 0;
-    if (!slackware && !cis && !custom)
-        return -1;
-
-    audit_rule_config_reset();
-    audit_minimum_severity = previous_minimum_severity;
-    audit_profile_default_enabled = slackware;
-    if (cis) {
-        size_t cis_count = sizeof(audit_cis_inspired_rule_ids) / sizeof(audit_cis_inspired_rule_ids[0]);
-        for (size_t i = 0; i < cis_count; i++) {
-            if (audit_rule_set_enabled(audit_cis_inspired_rule_ids[i], 1) != 0)
-                return -1;
-        }
-    }
-    return 0;
-}
 
 int audit_rule_load_config(FILE *stream) {
     if (stream == NULL)
@@ -639,10 +546,7 @@ int audit_rule_load_config(FILE *stream) {
         if (*key == '\0' || *value == '\0')
             return -1;
 
-        if (strcmp(key, "profile") == 0) {
-            if (audit_rule_apply_profile(value) != 0)
-                return -1;
-        } else if (strcmp(key, "enable_rule") == 0) {
+        if (strcmp(key, "enable_rule") == 0) {
             if (audit_rule_set_enabled(value, 1) != 0)
                 return -1;
         } else if (strcmp(key, "disable_rule") == 0) {
