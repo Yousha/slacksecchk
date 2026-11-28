@@ -411,6 +411,46 @@ static void test_rule_management(void) {
     audit_reset_summary();
 }
 
+
+static void test_compliance_profiles(void) {
+    /* Arrange */
+    FILE *config = fixture_stream(
+        "profile = custom\\n"
+        "enable_rule = SSC-SSH-CONFIG\\n"
+        "enable_rule = SSC-FILE-PERMISSIONS-SHADOW\\n");
+
+    /* Act */
+    audit_reset_summary();
+    ASSERT_TRUE(audit_rule_apply_profile("unknown") == -1);
+    ASSERT_TRUE(audit_rule_apply_profile("custom") == 0);
+
+    /* Assert */
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 0);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-FILE-PERMISSIONS-PASSWD") == 0);
+    ASSERT_TRUE(audit_rule_apply_profile("cis-inspired") == 0);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 1);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-FILE-PERMISSIONS-SHADOW") == 1);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-SLACKPKG-INSTALLED") == 0);
+    ASSERT_TRUE(audit_rule_apply_profile("slackware-baseline") == 0);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-SLACKPKG-INSTALLED") == 1);
+    ASSERT_TRUE(audit_rule_is_enabled("SSC-LEGACY-TRUST-FILES") == 1);
+    ASSERT_TRUE(audit_rule_profile_count() == 3);
+    ASSERT_TRUE(strcmp(audit_rule_profile_name(0), "slackware-baseline") == 0);
+    ASSERT_TRUE(strcmp(audit_rule_profile_name(1), "cis-inspired") == 0);
+    ASSERT_TRUE(strcmp(audit_rule_profile_name(2), "custom") == 0);
+    ASSERT_TRUE(audit_rule_profile_name(3) == NULL);
+
+    ASSERT_TRUE(config != NULL);
+    if (config != NULL) {
+        audit_rule_config_reset();
+        ASSERT_TRUE(audit_rule_load_config(config) == 0);
+        ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 1);
+        ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-EFFECTIVE-CONFIG") == 0);
+        fclose(config);
+    }
+    audit_reset_summary();
+}
+
 static void test_command_timeouts(void) {
     /* Arrange */
     const char *sleep_argv[] = {"/bin/sleep", "5", NULL};
@@ -476,6 +516,7 @@ int main(void) {
     test_structured_findings();
     test_sarif_report();
     test_rule_management();
+    test_compliance_profiles();
     test_json_result_summary();
     test_command_timeouts();
     test_config_value_equals();
