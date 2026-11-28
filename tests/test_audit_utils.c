@@ -435,8 +435,16 @@ static void test_compliance_profiles(void) {
     ASSERT_TRUE(audit_rule_is_enabled("SSC-FUTURE-RULE") == 0);
     ASSERT_TRUE(audit_rule_set_minimum_severity("HIGH") == 0);
     ASSERT_TRUE(audit_rule_apply_profile("slackware-baseline") == 0);
-    ASSERT_TRUE(audit_rule_set_minimum_severity("HIGH") == 0);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-SLACKPKG-INSTALLED") == 1);
+    audit_finding_t filtered;
+    memset(&filtered, 0, sizeof(filtered));
+    strcpy(filtered.rule_id, "SSC-PROFILE-FILTER-LOW");
+    strcpy(filtered.title, "Low severity profile test");
+    strcpy(filtered.severity, AUDIT_SEVERITY_LOW);
+    strcpy(filtered.category, "test");
+    strcpy(filtered.status, AUDIT_STATUS_FAIL);
+    ASSERT_TRUE(audit_finding_add(&filtered) == 0);
+    ASSERT_TRUE(audit_finding_count() == 0);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-LEGACY-TRUST-FILES") == 1);
     ASSERT_TRUE(audit_rule_profile_count() == 3);
     ASSERT_TRUE(strcmp(audit_rule_profile_name(0), "slackware-baseline") == 0);
