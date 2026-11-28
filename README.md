@@ -69,6 +69,7 @@ Useful Make targets:
 | `--format=text` | Human-readable output (default). |
 | `--format=json` | Emit a JSON report with summary counters and structured findings. |
 | `--format=sarif` | Emit a SARIF 2.1.0 report for code-scanning and CI integrations. |
+| `--inventory` | Emit a standalone JSON system inventory without running audit rules. Combine with `--format=json` to include inventory in an audit report. |
 | `--config=FILE` | Load rule settings from a configuration file. |
 | `--enable-rule=ID`, `--disable-rule=ID` | Enable or disable an individual rule. |
 | `--min-severity=LEVEL` | Include structured findings at or above INFO, LOW, MEDIUM, HIGH, or CRITICAL. |
@@ -101,6 +102,22 @@ minimum_severity = MEDIUM
 ```
 
 Supported keys are `enable_rule`, `disable_rule`, and `minimum_severity`. Rule IDs are case-sensitive. Unknown keys, malformed lines, invalid IDs, unsupported severity values, unreadable files, and overlong lines cause the audit to stop with exit code `2`. See `slacksecchk.conf.example` for a complete starter file.
+
+## System inventory
+
+Collect a standalone system snapshot without running security checks:
+
+```bash
+sudo slacksecchk --inventory
+```
+
+Combine inventory with the normal structured audit report:
+
+```bash
+sudo slacksecchk --format=json --inventory
+```
+
+The inventory JSON includes the OS release, kernel, architecture, hostname, uptime, CPU model and logical processor count, memory totals, Slackware package records, executable `/etc/rc.d` service scripts, account and group names with numeric IDs and login shells, mounted filesystems, network interface addresses and flags, and TCP listening/UDP socket endpoints (ports and kernel address fields). Password hashes, credential fields, home-directory contents, process command lines, and environment variables are not collected. Collection is bounded to 256 entries per list. Missing or unreadable inventory sources produce empty lists or zero/empty metadata rather than aborting the audit. Inventory is informational and is not itself a security verdict. SARIF output cannot include inventory; use JSON for combined reports.
 
 ## Usage
 

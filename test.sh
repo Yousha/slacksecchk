@@ -14,7 +14,7 @@ fi
 
 echo "Running SlackSecChk smoke tests..."
 
-if ! "$BINARY" --help >"$OUTPUT" 2>&1 || ! grep -Fq "Usage: slacksecchk" "$OUTPUT"; then
+if ! "$BINARY" --help >"$OUTPUT" 2>&1 || ! grep -Fq "Usage: slacksecchk" "$OUTPUT" || ! grep -Fq -- "--inventory" "$OUTPUT"; then
     echo "FAIL - help output"
     cat "$OUTPUT"
     exit 1
@@ -130,6 +130,43 @@ if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
     exit 1
 fi
 echo "PASS - SARIF 2.1.0 output and audit exit status"
+inventory_status=0
+"$BINARY" --inventory >"$OUTPUT" 2>&1 || inventory_status=$?
+if [[ $inventory_status -ne 0 ]] ||
+   [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
+   ! grep -Fq '"schema_version":1' "$OUTPUT" ||
+   ! grep -Fq '"inventory":{' "$OUTPUT" ||
+   grep -Fq '"findings":[' "$OUTPUT"; then
+    echo "FAIL - standalone inventory output"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - standalone inventory output"
+
+combined_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json --inventory >"$OUTPUT" 2>&1 || combined_status=$?
+if [[ $combined_status -gt 2 ]] ||
+   ! grep -Fq '"findings":[' "$OUTPUT" ||
+   ! grep -Fq '"inventory":{' "$OUTPUT"; then
+    echo "FAIL - combined audit and inventory JSON output"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - combined audit and inventory JSON output"
+
+if "$BINARY" --format=sarif --inventory >"$OUTPUT" 2>&1; then
+    echo "FAIL - incompatible SARIF inventory option was accepted"
+    exit 1
+else
+    status=$?
+    if [[ $status -ne 2 ]]; then
+        echo "FAIL - incompatible SARIF inventory option returned $status"
+        cat "$OUTPUT"
+        exit 1
+    fi
+fi
+echo "PASS - SARIF rejects inventory option"
+
 
 # Rule-management CLI options and config-file behavior.
 cat >"$TEST_DIR/slacksecchk.conf" <<'EOF'
