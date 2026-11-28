@@ -216,7 +216,7 @@ static void test_missing_and_malformed_sources(void) {
     snprintf(path, sizeof(path), "%s/proc/cpuinfo", root);
     ASSERT_TRUE(write_file(path, "Hardware : ARM fixture\nprocessor : 0\n", 0600));
     snprintf(path, sizeof(path), "%s/proc/meminfo", root);
-    ASSERT_TRUE(write_file(path, "MemTotal: invalid kB\nMemAvailable: -10 kB\n", 0600));
+    ASSERT_TRUE(write_file(path, "MemTotal: invalid kB\nMemAvailable: unavailable kB\n", 0600));
     snprintf(path, sizeof(path), "%s/proc/uptime", root);
     ASSERT_TRUE(write_file(path, "-1.0 0.0\n", 0600));
 
