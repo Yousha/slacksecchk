@@ -415,9 +415,9 @@ static void test_rule_management(void) {
 static void test_compliance_profiles(void) {
     /* Arrange */
     FILE *config = fixture_stream(
-        "profile = custom\\n"
-        "enable_rule = SSC-SSH-CONFIG\\n"
-        "enable_rule = SSC-FILE-PERMISSIONS-SHADOW\\n");
+        "profile = custom\n"
+        "enable_rule = SSC-SSH-CONFIG\n"
+        "enable_rule = SSC-FILE-PERMISSIONS-SHADOW\n");
 
     /* Act */
     audit_reset_summary();
