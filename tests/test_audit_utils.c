@@ -308,6 +308,53 @@ static void test_structured_findings(void) {
     ASSERT_TRUE(audit_finding_count() == 0);
 }
 
+
+static void test_legacy_finding_accuracy(void) {
+    /* Arrange */
+    audit_summary_t summary;
+    audit_reset_summary();
+    audit_set_json_output(1);
+    audit_set_current_rule("SSC-SSH-EFFECTIVE-CONFIG", "accounts");
+
+    /* Act */
+    audit_printf("\033[31mFAILED! Effective root login is permitted.\033[0m\n");
+    audit_set_current_rule("SSC-TEST-WARN", "test");
+    audit_printf("Notice: source could not be read.\n");
+    audit_set_current_rule("SSC-TEST-ERROR", "test");
+    audit_printf("Error: parser encountered invalid input.\n");
+    audit_set_current_rule("SSC-TEST-INFO", "test");
+    audit_printf("Info: optional setting detected.\n");
+    audit_set_current_rule("SSC-TEST-NA", "test");
+    audit_printf("NOT APPLICABLE: feature is not installed.\n");
+    audit_get_summary(&summary);
+
+    /* Assert */
+    ASSERT_TRUE(audit_finding_count() == 5);
+    const audit_finding_t *finding = audit_finding_get(0);
+    ASSERT_TRUE(finding != NULL);
+    if (finding != NULL) {
+        ASSERT_TRUE(strcmp(finding->status, AUDIT_STATUS_FAIL) == 0);
+        ASSERT_TRUE(strcmp(finding->severity, AUDIT_SEVERITY_HIGH) == 0);
+        ASSERT_TRUE(strstr(finding->evidence, "\033") == NULL);
+        ASSERT_TRUE(strstr(finding->evidence, "FAILED!") != NULL);
+        ASSERT_TRUE(finding->remediation[0] != '\0');
+        ASSERT_TRUE(strstr(finding->remediation, "sshd") != NULL);
+        ASSERT_TRUE(strstr(finding->references, "sshd_config") != NULL);
+    }
+    ASSERT_TRUE(strcmp(audit_finding_get(1)->status, AUDIT_STATUS_WARN) == 0);
+    ASSERT_TRUE(strcmp(audit_finding_get(2)->status, AUDIT_STATUS_ERROR) == 0);
+    ASSERT_TRUE(strcmp(audit_finding_get(3)->status, AUDIT_STATUS_INFO) == 0);
+    ASSERT_TRUE(strcmp(audit_finding_get(4)->status, AUDIT_STATUS_NOT_APPLICABLE) == 0);
+    ASSERT_TRUE(summary.failed == 1);
+    ASSERT_TRUE(summary.unverified == 2);
+    ASSERT_TRUE(summary.passed == 0);
+    ASSERT_TRUE(audit_summary_exit_code() == 1);
+
+    /* Cleanup */
+    audit_set_json_output(0);
+    audit_reset_summary();
+}
+
 static void test_sarif_report(void) {
     /* Arrange */
     audit_finding_t finding;
@@ -381,6 +428,8 @@ static void test_rule_management(void) {
     ASSERT_TRUE(audit_rule_set_enabled("SSC-SSH-CONFIG", 0) == 0);
     ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 0);
     ASSERT_TRUE(audit_rule_set_enabled("invalid id", 0) == -1);
+    ASSERT_TRUE(audit_rule_set_enabled("", 0) == -1);
+    ASSERT_TRUE(audit_rule_is_enabled("") == 0);
     ASSERT_TRUE(audit_rule_set_minimum_severity("unknown") == -1);
 
     audit_reset_summary();
@@ -474,6 +523,7 @@ static void test_json_result_summary(void) {
 
 int main(void) {
     test_structured_findings();
+    test_legacy_finding_accuracy();
     test_sarif_report();
     test_rule_management();
     test_json_result_summary();
