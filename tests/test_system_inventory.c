@@ -161,8 +161,11 @@ static void test_inventory_fixture(void) {
     /* Assert: account credentials and home paths are not disclosed. */
     ASSERT_TRUE(strstr(output, "\"name\":\"alice\",\"uid\":1000") != NULL);
     ASSERT_TRUE(strstr(output, "\"name\":\"users\",\"gid\":100") != NULL);
+    ASSERT_TRUE(strstr(output, "\"shell\":\"/bin/bash\"") != NULL);
+    ASSERT_TRUE(strstr(output, "\"shell\":\"/bin/sh\"") != NULL);
     ASSERT_TRUE(strstr(output, "private-password-hash") == NULL);
     ASSERT_TRUE(strstr(output, "/home/alice") == NULL);
+    ASSERT_TRUE(strstr(output, "/root") == NULL);
     ASSERT_TRUE(strstr(output, "invalid") == NULL);
 
     /* Assert: mounts and socket family/protocol parsing. */
