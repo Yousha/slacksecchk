@@ -60,18 +60,34 @@ void check_login_defs() {
 void check_pam_password_quality() {
    printf("\n[Slackware] Checking PAM password quality...\n");
    const char *files[] = {"/etc/pam.d/system-auth", "/etc/pam.d/passwd", "/etc/pam.d/common-password", NULL};
+   const char *modules[] = {"pam_pwquality.so", "pam_cracklib.so", "pam_passwdqc.so", NULL};
    int found = 0;
-   for (int i = 0; files[i]; i++) {
-      FILE *fp = fopen(files[i], "r"); if (!fp) continue;
-      char line[256];
-      while (fgets(line, sizeof(line), fp)) {
-         if (strstr(line, "pam_pwquality") || strstr(line, "pam_cracklib") || strstr(line, "pam_passwdqc")) {
-            printf(COLOR_GREEN "  PASSED! Found in %s\n" COLOR_RESET, files[i]); found = 1; break;
-         }
+   int incomplete = 0;
+   for (int i = 0; files[i] && !found; i++) {
+      FILE *fp = fopen(files[i], "r");
+      if (!fp) {
+         if (errno != ENOENT && errno != ENOTDIR)
+            incomplete = 1;
+         continue;
       }
-      fclose(fp); if (found) break;
+      for (int m = 0; modules[m] && !found; m++) {
+         int result = audit_config_has_token(fp, modules[m]);
+         if (result == 1) {
+            printf(COLOR_GREEN "  PASSED! Active module %s found in %s\n" COLOR_RESET,
+                   modules[m], files[i]);
+            found = 1;
+         } else if (result < 0) {
+            incomplete = 1;
+         }
+         rewind(fp);
+      }
+      if (fclose(fp) != 0)
+         incomplete = 1;
    }
-   if (!found) printf(COLOR_YELLOW "  Notice: no pam_pwquality/cracklib/passwdqc found.\n" COLOR_RESET);
+   if (!found && incomplete)
+      printf(COLOR_YELLOW "  Notice: PAM configuration could not be inspected completely.\n" COLOR_RESET);
+   else if (!found)
+      printf(COLOR_YELLOW "  Notice: no active pam_pwquality/cracklib/passwdqc module found.\n" COLOR_RESET);
 }
 
 void check_uid0_users() {
