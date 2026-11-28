@@ -1,3 +1,9 @@
+slacksecchk 1.1.0.0 - 2026-11-29
+* Improve rule ID validation and reject empty identifiers.
+* Remove ANSI terminal escape sequences from structured finding evidence.
+* Add curated remediation guidance and manual references for selected high-impact audit rules.
+* Classify informational and not-applicable rule results explicitly while preserving unverified status for incomplete checks.
+* Add regression tests for finding classification, evidence sanitization, remediation metadata, and empty rule IDs.
 slacksecchk 1.1.0.0 - 2026-11-28
 * Add opt-in system inventory collection through --inventory, independently of security audit rules.
 * Include OS, kernel, CPU, memory, packages, enabled rc.d scripts, account identifiers, mounts, and network interface metadata in JSON inventory output.
