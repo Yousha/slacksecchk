@@ -86,6 +86,9 @@ static void test_inventory_fixture(void) {
     ASSERT_TRUE(strstr(output, "\"name\":\"alice\",\"uid\":1000") != NULL);
     ASSERT_TRUE(strstr(output, "\"name\":\"users\",\"gid\":100") != NULL);
     ASSERT_TRUE(strstr(output, "\"target\":\"/\"") != NULL);
+    ASSERT_TRUE(strstr(output, "\"protocol\":\"tcp\"") != NULL);
+    ASSERT_TRUE(strstr(output, "\"local_port\":80") != NULL);
+    ASSERT_TRUE(strstr(output, "\"addresses\":[") != NULL);
     ASSERT_TRUE(strstr(output, "root:x:0:0") == NULL);
     fclose(stream);
 
