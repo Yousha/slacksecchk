@@ -50,6 +50,8 @@ static void test_inventory_fixture(void) {
     ASSERT_TRUE(write_file(path, "1234.50 900.00\n", 0600));
     snprintf(path, sizeof(path), "%s/proc/mounts", root);
     ASSERT_TRUE(write_file(path, "/dev/root / ext4 rw,relatime 0 0\n", 0600));
+    snprintf(path, sizeof(path), "%s/proc/net/tcp", root);
+    ASSERT_TRUE(write_file(path, "sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode\n0: 0100007F:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000 0 0 12345\n", 0600));
     snprintf(path, sizeof(path), "%s/etc/passwd", root);
     ASSERT_TRUE(write_file(path, "root:x:0:0:root:/root:/bin/bash\nalice:x:1000:100:Alice:/home/alice:/bin/sh\n", 0600));
     snprintf(path, sizeof(path), "%s/etc/group", root);
