@@ -248,14 +248,81 @@ static int write_interfaces(FILE *stream) {
         if (duplicate) continue;
         if ((!first && fputc(',', stream) == EOF) ||
             fputs("{\"name\":", stream) == EOF || json_string(stream, item->ifa_name) != 0 ||
-            fprintf(stream, ",\"up\":%s,\"loopback\":%s}",
+            fprintf(stream, ",\"up\":%s,\"loopback\":%s,\"addresses\":[",
                     (item->ifa_flags & IFF_UP) ? "true" : "false",
                     (item->ifa_flags & IFF_LOOPBACK) ? "true" : "false") < 0) {
             freeifaddrs(addresses); return -1;
         }
-        first = 0; count++;
+        int first_address = 1;
+        for (struct ifaddrs *address = addresses; address != NULL; address = address->ifa_next) {
+            if (address->ifa_name == NULL || strcmp(address->ifa_name, item->ifa_name) != 0 ||
+                address->ifa_addr == NULL)
+                continue;
+            int family = address->ifa_addr->sa_family;
+            const void *source = NULL;
+            if (family == AF_INET)
+                source = &((struct sockaddr_in *)address->ifa_addr)->sin_addr;
+            else if (family == AF_INET6)
+                source = &((struct sockaddr_in6 *)address->ifa_addr)->sin6_addr;
+            else
+                continue;
+            char text[INET6_ADDRSTRLEN];
+            if (inet_ntop(family, source, text, sizeof(text)) == NULL) continue;
+            if ((!first_address && fputc(',', stream) == EOF) || json_string(stream, text) != 0) {
+                freeifaddrs(addresses); return -1;
+            }
+            first_address = 0;
+        }
+        if (fputs("]}", stream) == EOF) { freeifaddrs(addresses); return -1; }
+        first = 0;
+        count++;
     }
     freeifaddrs(addresses);
+    return fputc(']', stream) == EOF ? -1 : 0;
+}
+
+static int write_socket_file(FILE *stream, const char *root, const char *relative,
+                             const char *protocol, const char *family,
+                             int tcp_listener_only, int *first, size_t *count) {
+    char path[INVENTORY_PATH_MAX], line[INVENTORY_LINE_MAX];
+    if (make_path(path, sizeof(path), root, relative) != 0) return -1;
+    FILE *file = fopen(path, "r");
+    if (file == NULL) return 0;
+    (void)fgets(line, sizeof(line), file); /* Skip the procfs table header. */
+    while (*count < INVENTORY_ITEM_MAX && fgets(line, sizeof(line), file) != NULL) {
+        char local[64], remote[64], state[8];
+        if (sscanf(line, "%*d: %63s %63s %7s", local, remote, state) != 3) continue;
+        if (tcp_listener_only && strcmp(state, "0A") != 0) continue;
+        char *separator = strrchr(local, ':');
+        if (separator == NULL) continue;
+        *separator++ = '\0';
+        char *end = NULL;
+        unsigned long port = strtoul(separator, &end, 16);
+        if (end == separator || *end != '\0' || port > 65535) continue;
+        if ((!*first && fputc(',', stream) == EOF) ||
+            fputs("{\"protocol\":", stream) == EOF || json_string(stream, protocol) != 0 ||
+            fputs(",\"family\":", stream) == EOF || json_string(stream, family) != 0 ||
+            fputs(",\"local_address_hex\":", stream) == EOF || json_string(stream, local) != 0 ||
+            fprintf(stream, ",\"local_port\":%lu,\"state\":", port) < 0 ||
+            json_string(stream, state) != 0 || fputc('}', stream) == EOF) {
+            fclose(file); return -1;
+        }
+        *first = 0;
+        (*count)++;
+    }
+    int failed = ferror(file) || fclose(file) != 0;
+    return failed ? -1 : 0;
+}
+
+static int write_listening_sockets(FILE *stream, const char *root) {
+    int first = 1;
+    size_t count = 0;
+    if (fputc('[', stream) == EOF) return -1;
+    if (write_socket_file(stream, root, "proc/net/tcp", "tcp", "ipv4", 1, &first, &count) != 0 ||
+        write_socket_file(stream, root, "proc/net/tcp6", "tcp", "ipv6", 1, &first, &count) != 0 ||
+        write_socket_file(stream, root, "proc/net/udp", "udp", "ipv4", 0, &first, &count) != 0 ||
+        write_socket_file(stream, root, "proc/net/udp6", "udp", "ipv6", 0, &first, &count) != 0)
+        return -1;
     return fputc(']', stream) == EOF ? -1 : 0;
 }
 
@@ -296,6 +363,7 @@ int audit_write_inventory_json(FILE *stream, const char *root) {
         fputs(",\"groups\":", stream) == EOF || write_accounts(stream, root, 1) != 0 ||
         fputs(",\"mounts\":", stream) == EOF || write_mounts(stream, root) != 0 ||
         fputs(",\"network_interfaces\":", stream) == EOF || write_interfaces(stream) != 0 ||
+        fputs(",\"listening_sockets\":", stream) == EOF || write_listening_sockets(stream, root) != 0 ||
         fputs("}", stream) == EOF)
         return -1;
     return 0;
