@@ -99,10 +99,6 @@ int audit_rule_set_enabled(const char *rule_id, int enabled);
 int audit_rule_is_enabled(const char *rule_id);
 int audit_rule_set_minimum_severity(const char *severity);
 int audit_rule_load_config(FILE *stream);
-/* Apply a built-in compliance profile; unknown profile names return -1. */
-int audit_rule_apply_profile(const char *profile);
-const char *audit_rule_profile_name(size_t index);
-size_t audit_rule_profile_count(void);
 
 /* Set the stable rule identity used by legacy audit_printf result adapters. */
 void audit_set_current_rule(const char *rule_id, const char *category);
