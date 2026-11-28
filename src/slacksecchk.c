@@ -61,6 +61,7 @@ int main(int argc, char *argv[]) {
    int output_format = 0; /* 0=text, 1=JSON, 2=SARIF */
    const char *config_path = NULL;
    const char *minimum_severity = NULL;
+   const char *profile_name = NULL;
    const char *override_ids[AUDIT_RULE_OVERRIDE_MAX];
    int override_enabled[AUDIT_RULE_OVERRIDE_MAX];
    size_t override_count = 0;
@@ -120,6 +121,10 @@ int main(int argc, char *argv[]) {
          return 2;
       }
       fclose(config);
+   }
+   if (profile_name != NULL && audit_rule_apply_profile(profile_name) != 0) {
+      fprintf(stderr, "slacksecchk: unknown compliance profile: %s\\n", profile_name);
+      return 2;
    }
    for (size_t i = 0; i < override_count; i++) {
       if (audit_rule_set_enabled(override_ids[i], override_enabled[i]) != 0) {
