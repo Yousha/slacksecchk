@@ -48,6 +48,7 @@ typedef struct {
 static audit_rule_override_t audit_rule_overrides[AUDIT_RULE_OVERRIDE_MAX];
 static size_t audit_rule_override_count = 0;
 static int audit_minimum_severity = 0;
+static int audit_profile_default_enabled = 1;
 
 static void audit_copy_field(char *target, size_t target_size, const char *source) {
     if (target_size == 0)
@@ -480,6 +481,7 @@ void audit_rule_config_reset(void) {
     memset(audit_rule_overrides, 0, sizeof(audit_rule_overrides));
     audit_rule_override_count = 0;
     audit_minimum_severity = 0;
+    audit_profile_default_enabled = 1;
 }
 
 int audit_rule_set_enabled(const char *rule_id, int enabled) {
@@ -675,14 +677,13 @@ int audit_rule_apply_profile(const char *profile) {
 
     audit_rule_config_reset();
     audit_minimum_severity = previous_minimum_severity;
-    size_t known_count = sizeof(audit_known_rule_ids) / sizeof(audit_known_rule_ids[0]);
-    size_t cis_count = sizeof(audit_cis_inspired_rule_ids) / sizeof(audit_cis_inspired_rule_ids[0]);
-    for (size_t i = 0; i < known_count; i++) {
-        int enabled = slackware ||
-                      (cis && audit_profile_contains(audit_cis_inspired_rule_ids, cis_count,
-                                                     audit_known_rule_ids[i]));
-        if (audit_rule_set_enabled(audit_known_rule_ids[i], enabled) != 0)
-            return -1;
+    audit_profile_default_enabled = slackware;
+    if (cis) {
+        size_t cis_count = sizeof(audit_cis_inspired_rule_ids) / sizeof(audit_cis_inspired_rule_ids[0]);
+        for (size_t i = 0; i < cis_count; i++) {
+            if (audit_rule_set_enabled(audit_cis_inspired_rule_ids[i], 1) != 0)
+                return -1;
+        }
     }
     return 0;
 }
