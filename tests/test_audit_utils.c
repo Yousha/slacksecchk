@@ -165,6 +165,8 @@ static void test_active_config_tokens(void) {
         "  # pam_cracklib.so disabled\n");
     FILE *near_match = fixture_stream("auth optional pam_pwquality_extra.so\n");
     FILE *argument_only = fixture_stream("auth optional pam_exec.so /usr/bin/pam_pwquality.so\n");
+    FILE *bracketed = fixture_stream("auth [success=1 default=ignore] pam_cracklib.so retry=3\n");
+    FILE *malformed_control = fixture_stream("auth [success=1 default=ignore pam_cracklib.so\n");
     FILE *overlong = tmpfile();
     char oversized[1200];
     memset(oversized, 'x', sizeof(oversized) - 2);
@@ -191,6 +193,8 @@ static void test_active_config_tokens(void) {
     }
     ASSERT_TRUE(near_match != NULL && audit_pam_has_module(near_match, "pam_pwquality.so") == 0);
     ASSERT_TRUE(argument_only != NULL && audit_pam_has_module(argument_only, "pam_pwquality.so") == 0);
+    ASSERT_TRUE(bracketed != NULL && audit_pam_has_module(bracketed, "pam_cracklib.so") == 1);
+    ASSERT_TRUE(malformed_control != NULL && audit_pam_has_module(malformed_control, "pam_cracklib.so") == -1);
     ASSERT_TRUE(overlong != NULL && audit_pam_has_module(overlong, "module.so") == -1);
 
     /* Cleanup */
@@ -198,6 +202,10 @@ static void test_active_config_tokens(void) {
         fclose(near_match);
     if (argument_only != NULL)
         fclose(argument_only);
+    if (bracketed != NULL)
+        fclose(bracketed);
+    if (malformed_control != NULL)
+        fclose(malformed_control);
     if (overlong != NULL)
         fclose(overlong);
 }
