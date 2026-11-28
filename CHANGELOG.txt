@@ -1,9 +1,4 @@
 slacksecchk 1.1.0.0 - 2026-11-28
-* Add Slackware baseline, CIS-inspired, and custom compliance profiles.
-* Add --profile selection and profile settings in rule configuration files.
-* Add profile-specific rule selection tests and CLI smoke coverage.
-* Document profile scope and explicitly distinguish CIS-inspired checks from formal CIS compliance.
-slacksecchk 1.1.0.0 - 2026-11-28
 * Add per-rule enable and disable controls through CLI options and configuration files.
 * Add minimum-severity filtering for structured findings, JSON, and SARIF reports.
 * Add strict rule configuration parsing and reject malformed or unsupported settings.

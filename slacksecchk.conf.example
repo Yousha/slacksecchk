@@ -1,18 +1,12 @@
 # SlackSecChk rule-management configuration
-# All rules are enabled by default. Rule identifiers are case-sensitive.
+# All rules are enabled by default.
+# Rule identifiers are case-sensitive.
 
-# Choose one built-in compliance profile:
-# profile = slackware-baseline
-# profile = cis-inspired
-# profile = custom
-
-# Custom profile example:
-# profile = custom
-# enable_rule = SSC-SSH-CONFIG
-# enable_rule = SSC-FILE-PERMISSIONS-SHADOW
-
-# Optional finding threshold for JSON and SARIF:
-# minimum_severity = MEDIUM
-
-# Individual rules can be enabled or disabled:
+# Disable an individual rule:
 # disable_rule = SSC-FILE-PERMISSIONS-PASSWD
+
+# Re-enable an individual rule:
+# enable_rule = SSC-SSH-CONFIG
+
+# Keep findings at or above this severity in JSON and SARIF reports:
+# minimum_severity = MEDIUM
