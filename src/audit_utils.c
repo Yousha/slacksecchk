@@ -666,6 +666,7 @@ size_t audit_rule_profile_count(void) {
 int audit_rule_apply_profile(const char *profile) {
     if (profile == NULL)
         return -1;
+    int previous_minimum_severity = audit_minimum_severity;
     int slackware = strcmp(profile, "slackware-baseline") == 0;
     int cis = strcmp(profile, "cis-inspired") == 0;
     int custom = strcmp(profile, "custom") == 0;
@@ -673,6 +674,7 @@ int audit_rule_apply_profile(const char *profile) {
         return -1;
 
     audit_rule_config_reset();
+    audit_minimum_severity = previous_minimum_severity;
     size_t known_count = sizeof(audit_known_rule_ids) / sizeof(audit_known_rule_ids[0]);
     size_t cis_count = sizeof(audit_cis_inspired_rule_ids) / sizeof(audit_cis_inspired_rule_ids[0]);
     for (size_t i = 0; i < known_count; i++) {
