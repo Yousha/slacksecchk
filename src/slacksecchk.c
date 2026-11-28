@@ -20,6 +20,7 @@
 #include <string.h>
 #include "rules.h"
 #include "audit_utils.h"
+#include "system_inventory.h"
 #define printf audit_printf
 
 #define RUN_RULE(rule_id, category, check_call) do { \
@@ -43,6 +44,8 @@ static void print_usage(FILE *stream) {
       "      --format=text    Human-readable output (default).\n"
       "      --format=json    Emit a machine-readable JSON summary.\n"
       "      --format=sarif   Emit a SARIF 2.1.0 report.\n"
+      "      --inventory      Emit system inventory only (JSON).\n"
+      "                       Combine with --format=json to include inventory in an audit report.\n"
       "      --config=FILE    Load rule settings from FILE.\n"
       "      --enable-rule=ID Enable one audit rule.\n"
       "      --disable-rule=ID Disable one audit rule.\n"
@@ -59,6 +62,7 @@ int main(int argc, char *argv[]) {
    int show_version = 0;
    int color_mode = AUDIT_COLOR_AUTO;
    int output_format = 0; /* 0=text, 1=JSON, 2=SARIF */
+   int inventory_requested = 0;
    const char *config_path = NULL;
    const char *minimum_severity = NULL;
    const char *override_ids[AUDIT_RULE_OVERRIDE_MAX];
@@ -82,6 +86,8 @@ int main(int argc, char *argv[]) {
          output_format = 2;
       } else if (strcmp(argv[i], "--format=text") == 0) {
          output_format = 0;
+      } else if (strcmp(argv[i], "--inventory") == 0) {
+         inventory_requested = 1;
       } else if (strncmp(argv[i], "--config=", 9) == 0 && argv[i][9] != '\0') {
          config_path = argv[i] + 9;
       } else if ((strncmp(argv[i], "--enable-rule=", 14) == 0 && argv[i][14] != '\0') ||
@@ -111,6 +117,13 @@ int main(int argc, char *argv[]) {
       printf("slacksecchk %s\n", SLACKSECCHK_VERSION);
       return 0;
    }
+   if (inventory_requested && output_format == 2) {
+      fprintf(stderr, "slacksecchk: --inventory cannot be combined with --format=sarif\n");
+      return 2;
+   }
+   if (inventory_requested && output_format != 1) {
+      return audit_write_inventory_document(stdout, SLACKSECCHK_VERSION, "/") == 0 ? 0 : 2;
+   }
    audit_reset_summary();
    if (config_path != NULL) {
       FILE *config = fopen(config_path, "r");
@@ -132,6 +145,7 @@ int main(int argc, char *argv[]) {
       return 2;
    }
    audit_set_json_output(output_format != 0);
+   audit_set_inventory_output(inventory_requested);
    audit_set_color_mode(color_mode);
    printf("\n");
    printf("slacksecchk %s\n", SLACKSECCHK_VERSION);
