@@ -104,7 +104,7 @@ The audit includes these checks in the normal run and in JSON/SARIF findings:
 
 | Audit | Effort | Impact | Coverage |
 | --- | --- | --- | --- |
-| User home security | Low | High | Home ownership and modes, `.ssh` directory and file permissions, and `.rhosts`, `.netrc`, and `.forward` trust files. |
+| User home security | Low | High | Home ownership and modes, `.ssh` directory and file permissions, and `/etc/hosts.equiv`, `.rhosts`, `.netrc`, and `.forward` trust files. |
 | Cron and `at` permissions | Low | High | Scheduler directories, cron/at spool files, and root-owned allow/deny controls. |
 | Account aging and shell policy | Low–Medium | High | `login.defs` defaults, per-account shadow aging and expiry, allowed login shells, and additional UID 0 accounts. |
 | Sensitive log permissions | Low | High | Ownership and permission limits for authentication, system, login, cron, and audit logs. |
