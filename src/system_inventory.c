@@ -272,8 +272,6 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
                 json_string(stream, fields[6]) != 0) {
                 fclose(file); return -1;
             }
-            (void)gecos;
-            (void)home;
         }
         if (fputc('}', stream) == EOF) { fclose(file); return -1; }
         first = 0;
