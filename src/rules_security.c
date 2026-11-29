@@ -210,7 +210,9 @@ int audit_firewall_input_protected(const char *rules)
                 strstr(active, " REJECT") == NULL)
                 unprotected = 1;
         }
-        if (strstr(active, "chain input") != NULL && strchr(active, '{') != NULL) {
+        if (strncmp(active, "chain input", 11) == 0 &&
+            (active[11] == ' ' || active[11] == '{') &&
+            strchr(active, '{') != NULL) {
             nft_input_chain = 1;
             nft_input_hook = 0;
             nft_policy_seen = 0;
@@ -617,7 +619,10 @@ static char *read_shell_list(void)
         }
         buffer[used++] = (char)ch;
     }
-    if (ferror(file) || fclose(file) != 0) {
+    int read_error = ferror(file);
+    if (fclose(file) != 0)
+        read_error = 1;
+    if (read_error) {
         free(buffer);
         return NULL;
     }
@@ -736,8 +741,8 @@ void check_account_aging_shell_policy(void)
     if (users == 0 && incomplete == 0)
         printf(COLOR_YELLOW "  Notice: no regular user accounts were found.\n" COLOR_RESET);
     else if (issues == 0 && incomplete == 0)
-        printf(COLOR_GREEN "  PASSED! %d regular account(s) passed aging and shell checks; no additional UID 0 accounts found.\n" COLOR_RESET, users);
-    if (extra_uid0 == 0 && issues == 0)
+        printf(COLOR_GREEN "  PASSED! %d account(s) passed aging and shell checks; no additional UID 0 accounts found.\n" COLOR_RESET, users);
+    if (extra_uid0 == 0 && issues == 0 && incomplete == 0)
         printf(COLOR_GREEN "  PASSED! Only root has UID 0.\n" COLOR_RESET);
     if (incomplete != 0)
         printf(COLOR_YELLOW "  Notice: account policy inspection incomplete (%d issue(s)).\n" COLOR_RESET, incomplete);
@@ -764,7 +769,7 @@ void check_sensitive_log_permissions(void)
         printf(COLOR_YELLOW "  Notice: /var/log cannot be inspected (errno %d).\n" COLOR_RESET, errno);
         incomplete++;
     } else if (!S_ISDIR(directory.st_mode) || directory.st_uid != 0 ||
-               (directory.st_mode & S_IWOTH) != 0) {
+               (directory.st_mode & 0022) != 0) {
         printf(COLOR_RED "  FAILED! /var/log must be a root-owned directory and not world-writable.\n" COLOR_RESET);
         issues++;
     }
@@ -808,11 +813,11 @@ void check_sensitive_log_permissions(void)
 
 static int collect_listeners(char *output, size_t size)
 {
-    const char *ss_argv[] = {"ss", "-H", "-tuln", NULL};
+    const char *ss_argv[] = {"ss", "-H", "-tulpn", NULL};
     int status = audit_capture_command(ss_argv, output, size);
     if (status == 0)
         return 0;
-    const char *netstat_argv[] = {"netstat", "-tuln", NULL};
+    const char *netstat_argv[] = {"netstat", "-tulpen", NULL};
     return audit_capture_command(netstat_argv, output, size);
 }
 
@@ -820,7 +825,7 @@ static int collect_firewall_rules(char *output, size_t size)
 {
     const char *nft_argv[] = {"nft", "list", "ruleset", NULL};
     int status = audit_capture_command(nft_argv, output, size);
-    if (status == 0)
+    if (status == 0 && audit_firewall_input_protected(output) >= 0)
         return 0;
 
     char ipv4[32768], ipv6[32768];
