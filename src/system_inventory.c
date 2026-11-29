@@ -88,7 +88,8 @@ static int write_os_release(FILE *stream, const char *root) {
             int line_status;
             size_t examined = 0;
             while (examined++ < INVENTORY_SCAN_MAX && (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-                if (line_status < 0) continue;
+                if (line_status == -1) break;
+                if (line_status == -2) continue;
                 char *equals = strchr(line, '=');
                 if (equals == NULL) continue;
                 *equals++ = '\0';
@@ -131,7 +132,8 @@ static void read_cpu_info(const char *root, char *model, size_t model_size, unsi
     int line_status;
     size_t examined = 0;
     while (examined++ < INVENTORY_SCAN_MAX && (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-        if (line_status < 0) continue;
+        if (line_status == -1) break;
+        if (line_status == -2) continue;
         if (strncmp(line, "processor", 9) == 0 && strchr(line, ':') != NULL) (*cores)++;
         if (model[0] == '\0' &&
             (strncmp(line, "model name", 10) == 0 || strncmp(line, "Hardware", 8) == 0)) {
@@ -157,9 +159,17 @@ static unsigned long long read_meminfo_value(const char *root, const char *key) 
     int line_status;
     size_t examined = 0;
     while (examined++ < INVENTORY_SCAN_MAX && (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-        if (line_status < 0) continue;
+        if (line_status == -1) break;
+        if (line_status == -2) continue;
         if (strncmp(line, key, key_length) == 0 && line[key_length] == ':') {
-            (void)sscanf(line + key_length + 1, "%llu", &value);
+            char *number = line + key_length + 1;
+            while (isspace((unsigned char)*number)) number++;
+            char *end = NULL;
+            errno = 0;
+            unsigned long long parsed = strtoull(number, &end, 10);
+            if (errno == 0 && end != number && *end != '-' &&
+                (*end == '\0' || isspace((unsigned char)*end)))
+                value = parsed;
             break;
         }
     }
@@ -215,7 +225,8 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
     size_t examined = 0;
     while (count < INVENTORY_ITEM_MAX && examined++ < INVENTORY_SCAN_MAX &&
            (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-        if (line_status < 0) { if (line_status == -1) failed = 1; continue; }
+        if (line_status == -1) { failed = 1; break; }
+        if (line_status == -2) continue;
         char *save = NULL;
         char *name = strtok_r(line, ":", &save);
         char *password = strtok_r(NULL, ":", &save);
@@ -226,13 +237,15 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
         char *shell = groups ? NULL : strtok_r(NULL, ":\r\n", &save);
         if (name == NULL || password == NULL || id_text == NULL) continue;
         char *end = NULL;
+        errno = 0;
         unsigned long id = strtoul(id_text, &end, 10);
-        if (end == id_text || *end != '\0') continue;
+        if (errno == ERANGE || id_text[0] == '-' || end == id_text || *end != '\0') continue;
         unsigned long gid = id;
         if (!groups) {
             if (gid_text == NULL) continue;
+            errno = 0;
             gid = strtoul(gid_text, &end, 10);
-            if (end == gid_text || *end != '\0') continue;
+            if (errno == ERANGE || gid_text[0] == '-' || end == gid_text || *end != '\0') continue;
         }
         if ((!first && fputc(',', stream) == EOF) ||
             fputs("{\"name\":", stream) == EOF || json_string(stream, name) != 0 ||
@@ -290,11 +303,11 @@ static int write_mounts(FILE *stream, const char *root) {
         char *end = NULL;
         errno = 0;
         unsigned long dump_frequency = strtoul(fields[4], &end, 10);
-        if (errno == ERANGE || end == fields[4] || *end != '\0' || dump_frequency > UINT_MAX)
+        if (errno == ERANGE || fields[4][0] == '-' || end == fields[4] || *end != '\0' || dump_frequency > UINT_MAX)
             continue;
         errno = 0;
         unsigned long pass_number = strtoul(fields[5], &end, 10);
-        if (errno == ERANGE || end == fields[5] || *end != '\0' || pass_number > UINT_MAX)
+        if (errno == ERANGE || fields[5][0] == '-' || end == fields[5] || *end != '\0' || pass_number > UINT_MAX)
             continue;
 
         if ((!first && fputc(',', stream) == EOF) ||
@@ -454,7 +467,8 @@ int audit_write_inventory_json(FILE *stream, const char *root) {
                 char *end = NULL;
                 errno = 0;
                 double seconds = strtod(line, &end);
-                if (end != line && errno != ERANGE && isfinite(seconds) &&
+                if (end != line && (*end == '\0' || isspace((unsigned char)*end)) &&
+                    errno != ERANGE && isfinite(seconds) &&
                     seconds >= 0.0 && seconds < (double)ULLONG_MAX)
                     uptime = (unsigned long long)seconds;
             }
