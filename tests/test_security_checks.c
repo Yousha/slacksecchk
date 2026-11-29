@@ -69,6 +69,9 @@ static void test_cron_and_log_metadata(void)
     ASSERT_TRUE(audit_cron_directory_secure(0, S_IFDIR | 0755) == 1);
     ASSERT_TRUE(audit_cron_directory_secure(0, S_IFDIR | 0775) == 0);
     ASSERT_TRUE(audit_cron_directory_secure(user, S_IFDIR | 0700) == 0);
+    ASSERT_TRUE(audit_at_directory_secure(0, S_IFDIR | 0700) == 1);
+    ASSERT_TRUE(audit_at_directory_secure(0, S_IFDIR | 0755) == 0);
+    ASSERT_TRUE(audit_at_directory_secure(user, S_IFDIR | 0700) == 0);
     ASSERT_TRUE(audit_cron_file_secure(user, S_IFREG | 0600, user) == 1);
     ASSERT_TRUE(audit_cron_file_secure(user, S_IFREG | 0640, user) == 0);
     ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0600, user) == 0);
