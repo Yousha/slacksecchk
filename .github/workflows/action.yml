@@ -68,7 +68,10 @@ jobs:
           EXPECTED_ELF_CLASS: ${{ matrix.elf_class }}
           EXPECTED_ELF_MACHINE: ${{ matrix.elf_machine }}
         run: |
-          docker run --rm --network host \
+          MIRROR_IP="$(getent ahostsv4 slackware.osuosl.org | awk 'NR == 1 {print $1}')"
+          test -n "${MIRROR_IP}"
+          docker run --rm \
+            --add-host "slackware.osuosl.org:${MIRROR_IP}" \
             --platform "linux/${CONTAINER_PLATFORM}" \
             -e BUILD_ARCH="${BUILD_ARCH}" \
             -e EXPECTED_ELF_CLASS="${EXPECTED_ELF_CLASS}" \
