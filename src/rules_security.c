@@ -355,7 +355,7 @@ static void inspect_ssh_directory(const char *home, uid_t uid,
         mode_t allowed = public_file ? 0644 : 0600;
         if (!audit_owned_file_secure(child_metadata.st_uid, uid,
                                      child_metadata.st_mode, allowed)) {
-            printf(COLOR_RED "  FAILED! SSH file %s must be a regular account-owned file with permissions no broader than %04o.\\n" COLOR_RESET,
+            printf(COLOR_RED "  FAILED! SSH file %s must be a regular account-owned file with permissions no broader than %04o.\n" COLOR_RESET,
                    child, (unsigned int)allowed);
             (*issues)++;
         }
