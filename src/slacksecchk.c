@@ -121,6 +121,10 @@ int main(int argc, char *argv[]) {
       printf("slacksecchk %s\n", SLACKSECCHK_VERSION);
       return 0;
    }
+   if (remediation_plan_requested && output_format == 2) {
+      fprintf(stderr, "slacksecchk: --remediation-plan cannot be combined with --format=sarif\\n");
+      return 2;
+   }
    if (remediation_plan_requested && inventory_requested) {
       fprintf(stderr, "slacksecchk: --remediation-plan cannot be combined with --inventory\\n");
       return 2;
@@ -152,7 +156,7 @@ int main(int argc, char *argv[]) {
       fprintf(stderr, "slacksecchk: invalid minimum severity: %s\n", minimum_severity);
       return 2;
    }
-   audit_set_json_output(output_format != 0);
+   audit_set_json_output(output_format != 0 || remediation_plan_requested);
    audit_set_inventory_output(inventory_requested);
    audit_set_color_mode(color_mode);
    printf("\n");
