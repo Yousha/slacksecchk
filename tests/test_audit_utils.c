@@ -519,63 +519,6 @@ static void test_remediation_plan(void) {
     audit_reset_summary();
 }
 
-static void test_rule_management(void) {
-    /* Arrange */
-    FILE *config = fixture_stream(
-        "# SlackSecChk rule settings\n"
-        "disable_rule = SSC-SSH-CONFIG\n"
-        "enable_rule = SSC-SSH-CONFIG\n"
-        "disable_rule = SSC-EMPTY-PASSWORDS # account policy\n"
-        "minimum_severity = HIGH\n");
-
-    audit_reset_summary();
-
-    /* Act */
-    ASSERT_TRUE(config != NULL);
-    if (config != NULL) {
-        ASSERT_TRUE(audit_rule_load_config(config) == 0);
-        fclose(config);
-    }
-
-    /* Assert */
-    ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 1);
-    ASSERT_TRUE(audit_rule_is_enabled("SSC-EMPTY-PASSWORDS") == 0);
-    ASSERT_TRUE(audit_rule_is_enabled("SSC-FILE-PERMISSIONS-SHADOW") == 1);
-    ASSERT_TRUE(audit_rule_set_enabled("SSC-SSH-CONFIG", 0) == 0);
-    ASSERT_TRUE(audit_rule_is_enabled("SSC-SSH-CONFIG") == 0);
-    ASSERT_TRUE(audit_rule_set_enabled("invalid id", 0) == -1);
-    ASSERT_TRUE(audit_rule_set_enabled("", 0) == -1);
-    ASSERT_TRUE(audit_rule_is_enabled("") == 0);
-    ASSERT_TRUE(audit_rule_set_minimum_severity("unknown") == -1);
-
-    audit_reset_summary();
-    ASSERT_TRUE(audit_rule_is_enabled("SSC-EMPTY-PASSWORDS") == 1);
-
-    audit_finding_t finding;
-    memset(&finding, 0, sizeof(finding));
-    strcpy(finding.rule_id, "SSC-LOW-RULE");
-    strcpy(finding.title, "Low severity finding");
-    strcpy(finding.severity, AUDIT_SEVERITY_LOW);
-    strcpy(finding.category, "test");
-    strcpy(finding.status, AUDIT_STATUS_FAIL);
-    ASSERT_TRUE(audit_rule_set_minimum_severity("HIGH") == 0);
-    ASSERT_TRUE(audit_finding_add(&finding) == 0);
-    ASSERT_TRUE(audit_finding_count() == 0);
-    strcpy(finding.rule_id, "SSC-HIGH-RULE");
-    strcpy(finding.severity, AUDIT_SEVERITY_HIGH);
-    ASSERT_TRUE(audit_finding_add(&finding) == 0);
-    ASSERT_TRUE(audit_finding_count() == 1);
-
-    /* Invalid configuration must fail rather than silently ignore typos. */
-    config = fixture_stream("unknown_setting = true\n");
-    ASSERT_TRUE(config != NULL);
-    if (config != NULL) {
-        ASSERT_TRUE(audit_rule_load_config(config) == -1);
-        fclose(config);
-    }
-    audit_reset_summary();
-}
-
 static void test_command_timeouts(void) {
     /* Arrange */
     const char *sleep_argv[] = {"/bin/sleep", "5", NULL};
@@ -642,7 +585,6 @@ int main(void) {
     test_legacy_finding_accuracy();
     test_sarif_report();
     test_remediation_plan();
-    test_rule_management();
     test_json_result_summary();
     test_command_timeouts();
     test_config_value_equals();

@@ -78,9 +78,6 @@ Useful Make targets:
 | `--format=sarif` | Emit a SARIF 2.1.0 report for code-scanning and CI integrations. |
 | `--inventory` | Emit a standalone JSON system inventory without running audit rules. Combine with `--format=json` to include inventory in an audit report. |
 | `--remediation-plan` | Emit a JSON dry-run plan containing reviewed recommendations for failed findings. It never changes system files or service state. |
-| `--config=FILE` | Load rule settings from a configuration file. |
-| `--enable-rule=ID`, `--disable-rule=ID` | Enable or disable an individual rule. |
-| `--min-severity=LEVEL` | Include structured findings at or above INFO, LOW, MEDIUM, HIGH, or CRITICAL. |
 
 Automatic color detection also respects `NO_COLOR` and `TERM=dumb`. Unknown options print usage information and return exit code `2`.
 

@@ -94,14 +94,6 @@ typedef struct {
     unsigned long unverified;
 } audit_summary_t;
 
-/* Rule configuration: all rules are enabled and INFO is the default threshold. */
-#define AUDIT_RULE_OVERRIDE_MAX 128
-void audit_rule_config_reset(void);
-int audit_rule_set_enabled(const char *rule_id, int enabled);
-int audit_rule_is_enabled(const char *rule_id);
-int audit_rule_set_minimum_severity(const char *severity);
-int audit_rule_load_config(FILE *stream);
-
 /* Set the stable rule identity used by legacy audit_printf result adapters. */
 void audit_set_current_rule(const char *rule_id, const char *category);
 /* Add a validated structured finding. Returns 0 on success, -1 on invalid input/capacity. */
