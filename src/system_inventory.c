@@ -240,22 +240,28 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
            (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
         if (line_status == -1) { failed = 1; break; }
         if (line_status == -2) continue;
-        char *save = NULL;
-        char *name = strtok_r(line, ":", &save);
-        char *password = strtok_r(NULL, ":", &save);
-        char *id_text = strtok_r(NULL, ":", &save);
-        char *gid_text = groups ? NULL : strtok_r(NULL, ":", &save);
-        char *gecos = groups ? NULL : strtok_r(NULL, ":", &save);
-        char *home = groups ? NULL : strtok_r(NULL, ":", &save);
-        char *shell = groups ? NULL : strtok_r(NULL, ":\r\n", &save);
-        if (name == NULL || password == NULL || id_text == NULL) continue;
+        char *fields[7] = {NULL};
+        size_t field_count = groups ? 4 : 7;
+        char *cursor = line;
+        int malformed = 0;
+        for (size_t i = 0; i + 1 < field_count; i++) {
+            fields[i] = cursor;
+            char *separator = strchr(cursor, ':');
+            if (separator == NULL) { malformed = 1; break; }
+            *separator = '\0';
+            cursor = separator + 1;
+        }
+        if (!malformed) {
+            fields[field_count - 1] = cursor;
+            if (strchr(cursor, ':') != NULL) malformed = 1;
+        }
+        if (malformed || fields[0][0] == '\0') continue;
+
         unsigned long id = 0;
         unsigned long gid = 0;
-        if (parse_unsigned_long_decimal(id_text, &id) != 0) continue;
+        if (parse_unsigned_long_decimal(fields[2], &id) != 0) continue;
         gid = id;
-        if (!groups) {
-            if (gid_text == NULL || parse_unsigned_long_decimal(gid_text, &gid) != 0) continue;
-        }
+        if (!groups && parse_unsigned_long_decimal(fields[3], &gid) != 0) continue;
         if ((!first && fputc(',', stream) == EOF) ||
             fputs("{\"name\":", stream) == EOF || json_string(stream, name) != 0 ||
             fprintf(stream, ",\"%s\":%lu", groups ? "gid" : "uid", id) < 0) {
@@ -263,7 +269,7 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
         }
         if (!groups) {
             if (fprintf(stream, ",\"gid\":%lu,\"shell\":", gid) < 0 ||
-                json_string(stream, shell != NULL ? shell : "") != 0) {
+                json_string(stream, fields[6]) != 0) {
                 fclose(file); return -1;
             }
             (void)gecos;
