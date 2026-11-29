@@ -99,4 +99,11 @@ void check_legacy_trust_files();
 /* Phase 16: SSH host private-key file security. */
 void check_ssh_host_key_permissions(void);
 
+/* Additional high-signal security audits. */
+void check_user_home_security(void);
+void check_cron_at_permissions(void);
+void check_account_aging_shell_policy(void);
+void check_sensitive_log_permissions(void);
+void check_firewall_service_exposure(void);
+
 #endif // RULES_H
