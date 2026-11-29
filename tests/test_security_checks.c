@@ -122,6 +122,7 @@ static void test_firewall_policy_parser(void)
     const char *iptables_accept = "*filter\n:INPUT ACCEPT [0:0]\n";
     const char *nft_drop = "table inet filter {\n chain input {\n  type filter hook input priority filter; policy drop;\n }\n}\n";
     const char *unrelated_drop = "table inet filter {\n chain output {\n  type filter hook output priority filter; policy drop;\n }\n}\n";
+    const char *mixed_families = ":INPUT DROP [0:0]\n:INPUT ACCEPT [0:0]\n";
     /* Act / Assert */
     ASSERT_TRUE(audit_firewall_input_protected(iptables_drop) == 1);
     ASSERT_TRUE(audit_firewall_input_protected(iptables_accept) == 0);
