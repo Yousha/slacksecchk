@@ -56,7 +56,13 @@ int audit_cron_directory_secure(uid_t owner, mode_t mode)
 
 int audit_cron_file_secure(uid_t owner, mode_t mode, uid_t expected_owner)
 {
-    return S_ISREG(mode) && owner == expected_owner && (mode & 0077) == 0;
+    if (!S_ISREG(mode) || owner != expected_owner)
+        return 0;
+    if (expected_owner == (uid_t)-1)
+        return (mode & 0077) == 0;
+    if (expected_owner == 0)
+        return (mode & 0022) == 0;
+    return (mode & 0077) == 0;
 }
 
 int audit_log_file_secure(uid_t owner, mode_t mode, mode_t allowed_permissions)
@@ -331,7 +337,8 @@ void check_user_home_security(void)
     setpwent();
     struct passwd *account;
     while ((account = getpwent()) != NULL) {
-        if (account->pw_dir == NULL || account->pw_dir[0] != '/')
+        if ((account->pw_uid != 0 && account->pw_uid < 1000) ||
+            account->pw_dir == NULL || account->pw_dir[0] != '/')
             continue;
         struct stat metadata;
         int found = inspect_path(account->pw_dir, &metadata);
@@ -406,7 +413,9 @@ static void inspect_cron_directory(const char *path, int spool, int *issues, int
             errno = 0;
             continue;
         }
-        uid_t expected = spool ? child_metadata.st_uid : 0;
+        uid_t expected = spool == 1
+            ? (child_metadata.st_uid == 0 ? (uid_t)-1 : child_metadata.st_uid)
+            : (spool == 2 ? (uid_t)-1 : 0);
         if (!audit_cron_file_secure(child_metadata.st_uid, child_metadata.st_mode, expected)) {
             printf(COLOR_RED "  FAILED! Scheduled-job file %s has unsafe type, ownership, or permissions.\n" COLOR_RESET, child);
             (*issues)++;
@@ -456,7 +465,7 @@ void check_cron_at_permissions(void)
             strcmp(cron_directories[i], "/var/spool/cron/crontabs") == 0,
             &issues, &incomplete);
     for (size_t i = 0; at_directories[i] != NULL; i++)
-        inspect_cron_directory(at_directories[i], 0, &issues, &incomplete);
+        inspect_cron_directory(at_directories[i], 2, &issues, &incomplete);
     for (size_t i = 0; control_files[i] != NULL; i++)
         inspect_cron_control_file(control_files[i], &issues, &incomplete);
 
@@ -518,7 +527,9 @@ static int read_account_shadow(const char *username, char *record, size_t size)
         char *separator = strchr(line, ':');
         if (separator == NULL)
             continue;
-        if (strcmp(line, username) == 0) {
+        size_t username_length = strlen(username);
+        if ((size_t)(separator - line) == username_length &&
+            strncmp(line, username, username_length) == 0) {
             size_t length = strlen(line);
             if (length >= size) {
                 error = 1;
