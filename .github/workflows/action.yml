@@ -58,7 +58,7 @@ jobs:
             bash -lc '
               set -eu
               slackpkg -batch=on -default_answer=y update
-              slackpkg -batch=on -default_answer=y install gcc make binutils guile gc libffi libmpc gmp mpfr isl zlib libunistring kernel-headers
+              slackpkg -batch=on -default_answer=y install gcc make binutils guile gc libffi libmpc gmp mpfr isl zlib libunistring glibc kernel-headers
               make clean
               make ARCH=x64
               make test ARCH=x64
