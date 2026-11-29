@@ -8,7 +8,7 @@ LDFLAGS ?=
 
 VERSION_FILE = VERSION.txt
 VERSION = $(strip $(shell cat $(VERSION_FILE) 2>/dev/null))
-VERSION_VALID = $(shell printf '%s\n' '$(VERSION)' | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' && echo yes)
+VERSION_VALID = $(shell printf '%s\n' '$(VERSION)' | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$$' && echo yes)
 ifneq ($(VERSION_VALID),yes)
 $(error VERSION.txt must contain MAJOR.MINOR.PATCH.BUILD, for example 1.1.0.0)
 endif
