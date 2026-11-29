@@ -111,6 +111,8 @@ static void test_inventory_fixture(void) {
     ASSERT_TRUE(write_file(path,
         "root:private-password-hash:0:0:root:/root:/bin/bash\n"
         "alice:x:1000:100:Alice:/home/alice:/bin/sh\n"
+        "empty::2001:2001:Empty:/home/empty:/bin/sh\n"
+        "broken:x::100:Broken:/home/broken:/bin/false\n"
         "invalid:x:not-a-number:100:Invalid:/home/invalid:/bin/false\n", 0600));
     snprintf(path, sizeof(path), "%s/etc/group", root);
     ASSERT_TRUE(write_file(path, "root:x:0:\nusers:x:100:alice\ninvalid:x:nope:alice\n", 0600));
@@ -160,6 +162,8 @@ static void test_inventory_fixture(void) {
 
     /* Assert: account credentials and home paths are not disclosed. */
     ASSERT_TRUE(strstr(output, "\"name\":\"alice\",\"uid\":1000") != NULL);
+    ASSERT_TRUE(strstr(output, "\"name\":\"empty\",\"uid\":2001") != NULL);
+    ASSERT_TRUE(strstr(output, "\"name\":\"broken\"") == NULL);
     ASSERT_TRUE(strstr(output, "\"name\":\"users\",\"gid\":100") != NULL);
     ASSERT_TRUE(strstr(output, "\"shell\":\"/bin/bash\"") != NULL);
     ASSERT_TRUE(strstr(output, "\"shell\":\"/bin/sh\"") != NULL);
@@ -219,16 +223,44 @@ static void test_missing_and_malformed_sources(void) {
     snprintf(path, sizeof(path), "%s/proc/cpuinfo", root);
     ASSERT_TRUE(write_file(path, "Hardware : ARM fixture\nprocessor : 0\n", 0600));
     snprintf(path, sizeof(path), "%s/proc/meminfo", root);
-    ASSERT_TRUE(write_file(path, "MemTotal: invalid kB\nMemAvailable: unavailable kB\n", 0600));
+    ASSERT_TRUE(write_file(path, "MemTotal: -1 kB\nMemAvailable: 999999999999999999999999999999 kB\n", 0600));
     snprintf(path, sizeof(path), "%s/proc/uptime", root);
     ASSERT_TRUE(write_file(path, "-1.0 0.0\n", 0600));
+    snprintf(path, sizeof(path), "%s/proc/mounts", root);
+    FILE *mount_file = fopen(path, "w");
+    ASSERT_TRUE(mount_file != NULL);
+    if (mount_file != NULL) {
+        char oversized_mount[1200];
+        memset(oversized_mount, 'X', sizeof(oversized_mount));
+        ASSERT_TRUE(fwrite(oversized_mount, 1, sizeof(oversized_mount), mount_file) == sizeof(oversized_mount));
+        ASSERT_TRUE(fputc('\n', mount_file) != EOF);
+        ASSERT_TRUE(fputs("/dev/crlf /crlf ext4 rw 0 0\r\n", mount_file) >= 0);
+        ASSERT_TRUE(fputs("/dev/bad /bad ext4 rw -1 0\n", mount_file) >= 0);
+        const char *valid_mount = "/dev/safe /safe ext4 rw 0 0";
+        size_t valid_length = strlen(valid_mount);
+        char boundary_mount[1023];
+        memcpy(boundary_mount, valid_mount, valid_length);
+        memset(boundary_mount + valid_length, ' ', sizeof(boundary_mount) - valid_length);
+        ASSERT_TRUE(fwrite(boundary_mount, 1, sizeof(boundary_mount), mount_file) == sizeof(boundary_mount));
+        ASSERT_TRUE(fclose(mount_file) == 0);
+    }
     snprintf(path, sizeof(path), "%s/etc/passwd", root);
     char oversized[1200]; memset(oversized, 'X', sizeof(oversized) - 1); oversized[sizeof(oversized) - 1] = '\0';
     FILE *account_file = fopen(path, "w"); ASSERT_TRUE(account_file != NULL);
     if (account_file != NULL) { fputs(oversized, account_file); fputs("\nvalid:x:1001:100:Valid:/home/valid:/bin/sh\n", account_file); fclose(account_file); }
     snprintf(path, sizeof(path), "%s/proc/net", root); ASSERT_TRUE(make_directory(path));
     snprintf(path, sizeof(path), "%s/proc/net/tcp", root);
-    ASSERT_TRUE(write_file(path, "header\n", 0600));
+    FILE *socket_file = fopen(path, "w");
+    ASSERT_TRUE(socket_file != NULL);
+    if (socket_file != NULL) {
+        ASSERT_TRUE(fputs("header\n", socket_file) >= 0);
+        char oversized_socket[1200];
+        memset(oversized_socket, 'S', sizeof(oversized_socket));
+        ASSERT_TRUE(fwrite(oversized_socket, 1, sizeof(oversized_socket), socket_file) == sizeof(oversized_socket));
+        ASSERT_TRUE(fputc('\n', socket_file) != EOF);
+        ASSERT_TRUE(fputs("0: 0100007F:1F90 00000000:0000 0A 0 0 0 0 0 0 0", socket_file) >= 0);
+        ASSERT_TRUE(fclose(socket_file) == 0);
+    }
 
     FILE *stream = tmpfile();
     ASSERT_TRUE(stream != NULL);
@@ -253,8 +285,11 @@ static void test_missing_and_malformed_sources(void) {
     ASSERT_TRUE(strstr(output, "\"users\":[{\"name\":\"valid\",\"uid\":1001") != NULL);
     ASSERT_TRUE(strstr(output, "XXXXXXXXXXXXXXXX") == NULL);
     ASSERT_TRUE(strstr(output, "\"groups\":[]") != NULL);
-    ASSERT_TRUE(strstr(output, "\"mounts\":[]") != NULL);
-    ASSERT_TRUE(strstr(output, "\"listening_sockets\":[]") != NULL);
+    ASSERT_TRUE(strstr(output, "\"target\":\"/safe\"") != NULL);
+    ASSERT_TRUE(strstr(output, "\"target\":\"/crlf\"") != NULL);
+    ASSERT_TRUE(strstr(output, "\"target\":\"/bad\"") == NULL);
+    ASSERT_TRUE(strstr(output, "XXXXXXXXXXXXXXXX") == NULL);
+    ASSERT_TRUE(strstr(output, "\"local_port\":8080") != NULL);
     fclose(stream);
 
     /* Cleanup */
@@ -262,6 +297,7 @@ static void test_missing_and_malformed_sources(void) {
     snprintf(path, sizeof(path), "%s/proc/cpuinfo", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/meminfo", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/uptime", root); unlink(path);
+    snprintf(path, sizeof(path), "%s/proc/mounts", root); unlink(path);
     snprintf(path, sizeof(path), "%s/etc/passwd", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/net/tcp", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/net", root); rmdir(path);
@@ -312,6 +348,58 @@ static void test_package_list_limit(void) {
     rmdir(root);
 }
 
+static void test_source_scan_limits(void) {
+    /* Arrange */
+    char root[] = "/tmp/slacksecchk-inventory-scan-XXXXXX";
+    ASSERT_TRUE(mkdtemp(root) != NULL);
+    char path[512];
+    snprintf(path, sizeof(path), "%s/etc", root); ASSERT_TRUE(make_directory(path));
+    snprintf(path, sizeof(path), "%s/proc", root); ASSERT_TRUE(make_directory(path));
+    snprintf(path, sizeof(path), "%s/proc/net", root); ASSERT_TRUE(make_directory(path));
+
+    snprintf(path, sizeof(path), "%s/etc/passwd", root);
+    FILE *account_file = fopen(path, "w");
+    ASSERT_TRUE(account_file != NULL);
+    if (account_file != NULL) {
+        for (size_t i = 0; i < 4096; i++) ASSERT_TRUE(fputs("malformed-account-record\n", account_file) >= 0);
+        ASSERT_TRUE(fputs("late-user:x:2000:2000:Late:/home/late:/bin/sh\n", account_file) >= 0);
+        ASSERT_TRUE(fclose(account_file) == 0);
+    }
+
+    snprintf(path, sizeof(path), "%s/proc/net/tcp", root);
+    FILE *socket_file = fopen(path, "w");
+    ASSERT_TRUE(socket_file != NULL);
+    if (socket_file != NULL) {
+        ASSERT_TRUE(fputs("header\n", socket_file) >= 0);
+        for (size_t i = 0; i < 4096; i++) ASSERT_TRUE(fputs("malformed-socket-record\n", socket_file) >= 0);
+        ASSERT_TRUE(fputs("0: 0100007F:1F90 00000000:0000 0A 0 0 0 0 0 0 0\n", socket_file) >= 0);
+        ASSERT_TRUE(fclose(socket_file) == 0);
+    }
+
+    FILE *stream = tmpfile();
+    ASSERT_TRUE(stream != NULL);
+    if (stream == NULL) return;
+
+    /* Act */
+    ASSERT_TRUE(audit_write_inventory_json(stream, root) == 0);
+    char output[16384];
+    ASSERT_TRUE(read_stream(stream, output, sizeof(output)) > 0);
+
+    /* Assert */
+    ASSERT_TRUE(strstr(output, "late-user") == NULL);
+    ASSERT_TRUE(strstr(output, "\"listening_sockets\":[]") != NULL);
+
+    fclose(stream);
+
+    /* Cleanup */
+    snprintf(path, sizeof(path), "%s/etc/passwd", root); unlink(path);
+    snprintf(path, sizeof(path), "%s/proc/net/tcp", root); unlink(path);
+    snprintf(path, sizeof(path), "%s/proc/net", root); rmdir(path);
+    snprintf(path, sizeof(path), "%s/etc", root); rmdir(path);
+    snprintf(path, sizeof(path), "%s/proc", root); rmdir(path);
+    rmdir(root);
+}
+
 static void test_invalid_arguments(void) {
     /* Arrange */
     FILE *stream = tmpfile();
@@ -332,6 +420,7 @@ int main(void) {
     test_inventory_fixture();
     test_missing_and_malformed_sources();
     test_package_list_limit();
+    test_source_scan_limits();
     test_invalid_arguments();
 
     if (failures != 0) {

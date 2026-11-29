@@ -4,6 +4,9 @@
 
 #include <arpa/inet.h>
 #include <ctype.h>
+#include <errno.h>
+#include <limits.h>
+#include <math.h>
 #include <dirent.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -23,19 +26,46 @@
 #define INVENTORY_ITEM_MAX 256
 #define INVENTORY_SCAN_MAX 4096
 
-/* Read a complete bounded record; overlong records are drained and rejected. */
+/* Read one complete record, draining and rejecting oversized or binary input. */
 static int read_inventory_line(FILE *file, char *line, size_t size) {
     if (file == NULL || line == NULL || size < 2) return -1;
-    if (fgets(line, (int)size, file) == NULL) return ferror(file) ? -1 : 0;
-    size_t length = strlen(line);
-    if (length > 0 && line[length - 1] != '\n' && !feof(file)) {
-        int ch;
-        while ((ch = fgetc(file)) != '\n' && ch != EOF) { }
-        return ferror(file) ? -1 : -2;
+
+    size_t length = 0;
+    int saw_data = 0;
+    int too_long = 0;
+    int invalid = 0;
+    int ch;
+
+    while ((ch = fgetc(file)) != EOF && ch != '\n') {
+        saw_data = 1;
+        if (ch == '\0') invalid = 1;
+        if (length < size - 1) {
+            line[length++] = (char)ch;
+        } else {
+            too_long = 1;
+        }
     }
-    if (length > 0 && line[length - 1] == '\n') line[--length] = '\0';
-    if (length > 0 && line[length - 1] == '\r') line[--length] = '\0';
+
+    if (ch == EOF && ferror(file)) return -1;
+    if (ch == EOF && !saw_data) return 0;
+    if (too_long || invalid) return -2;
+
+    if (length > 0 && line[length - 1] == '\r') length--;
+    line[length] = '\0';
     return 1;
+}
+
+static int parse_unsigned_long_decimal(const char *text, unsigned long *value) {
+    if (text == NULL || value == NULL || *text == '\0') return -1;
+    for (const unsigned char *cursor = (const unsigned char *)text; *cursor != '\0'; cursor++) {
+        if (!isdigit(*cursor)) return -1;
+    }
+    errno = 0;
+    char *end = NULL;
+    unsigned long parsed = strtoul(text, &end, 10);
+    if (errno == ERANGE || end == text || *end != '\0') return -1;
+    *value = parsed;
+    return 0;
 }
 
 static int json_string(FILE *stream, const char *value) {
@@ -69,8 +99,10 @@ static int write_os_release(FILE *stream, const char *root) {
         FILE *file = fopen(path, "r");
         if (file != NULL) {
             int line_status;
-            while ((line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-                if (line_status < 0) continue;
+            size_t examined = 0;
+            while (examined++ < INVENTORY_SCAN_MAX && (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
+                if (line_status == -1) break;
+                if (line_status == -2) continue;
                 char *equals = strchr(line, '=');
                 if (equals == NULL) continue;
                 *equals++ = '\0';
@@ -111,8 +143,10 @@ static void read_cpu_info(const char *root, char *model, size_t model_size, unsi
     FILE *file = fopen(path, "r");
     if (file == NULL) return;
     int line_status;
-    while ((line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-        if (line_status < 0) continue;
+    size_t examined = 0;
+    while (examined++ < INVENTORY_SCAN_MAX && (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
+        if (line_status == -1) break;
+        if (line_status == -2) continue;
         if (strncmp(line, "processor", 9) == 0 && strchr(line, ':') != NULL) (*cores)++;
         if (model[0] == '\0' &&
             (strncmp(line, "model name", 10) == 0 || strncmp(line, "Hardware", 8) == 0)) {
@@ -136,10 +170,19 @@ static unsigned long long read_meminfo_value(const char *root, const char *key) 
     unsigned long long value = 0;
     size_t key_length = strlen(key);
     int line_status;
-    while ((line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-        if (line_status < 0) continue;
+    size_t examined = 0;
+    while (examined++ < INVENTORY_SCAN_MAX && (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
+        if (line_status == -1) break;
+        if (line_status == -2) continue;
         if (strncmp(line, key, key_length) == 0 && line[key_length] == ':') {
-            (void)sscanf(line + key_length + 1, "%llu", &value);
+            char *number = line + key_length + 1;
+            while (isspace((unsigned char)*number)) number++;
+            char *end = NULL;
+            errno = 0;
+            unsigned long long parsed = strtoull(number, &end, 10);
+            if (errno == 0 && end != number && isdigit((unsigned char)number[0]) &&
+                (*end == '\0' || isspace((unsigned char)*end)))
+                value = parsed;
             break;
         }
     }
@@ -192,39 +235,43 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
     int first = 1;
     int line_status;
     int failed = 0;
-    while (count < INVENTORY_ITEM_MAX &&
+    size_t examined = 0;
+    while (count < INVENTORY_ITEM_MAX && examined++ < INVENTORY_SCAN_MAX &&
            (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
-        if (line_status < 0) { if (line_status == -1) failed = 1; continue; }
-        char *save = NULL;
-        char *name = strtok_r(line, ":", &save);
-        char *password = strtok_r(NULL, ":", &save);
-        char *id_text = strtok_r(NULL, ":", &save);
-        char *gid_text = groups ? NULL : strtok_r(NULL, ":", &save);
-        char *gecos = groups ? NULL : strtok_r(NULL, ":", &save);
-        char *home = groups ? NULL : strtok_r(NULL, ":", &save);
-        char *shell = groups ? NULL : strtok_r(NULL, ":\r\n", &save);
-        if (name == NULL || password == NULL || id_text == NULL) continue;
-        char *end = NULL;
-        unsigned long id = strtoul(id_text, &end, 10);
-        if (end == id_text || *end != '\0') continue;
-        unsigned long gid = id;
-        if (!groups) {
-            if (gid_text == NULL) continue;
-            gid = strtoul(gid_text, &end, 10);
-            if (end == gid_text || *end != '\0') continue;
+        if (line_status == -1) { failed = 1; break; }
+        if (line_status == -2) continue;
+        char *fields[7] = {NULL};
+        size_t field_count = groups ? 4 : 7;
+        char *cursor = line;
+        int malformed = 0;
+        for (size_t i = 0; i + 1 < field_count; i++) {
+            fields[i] = cursor;
+            char *separator = strchr(cursor, ':');
+            if (separator == NULL) { malformed = 1; break; }
+            *separator = '\0';
+            cursor = separator + 1;
         }
+        if (!malformed) {
+            fields[field_count - 1] = cursor;
+            if (strchr(cursor, ':') != NULL) malformed = 1;
+        }
+        if (malformed || fields[0][0] == '\0') continue;
+
+        unsigned long id = 0;
+        unsigned long gid = 0;
+        if (parse_unsigned_long_decimal(fields[2], &id) != 0) continue;
+        gid = id;
+        if (!groups && parse_unsigned_long_decimal(fields[3], &gid) != 0) continue;
         if ((!first && fputc(',', stream) == EOF) ||
-            fputs("{\"name\":", stream) == EOF || json_string(stream, name) != 0 ||
+            fputs("{\"name\":", stream) == EOF || json_string(stream, fields[0]) != 0 ||
             fprintf(stream, ",\"%s\":%lu", groups ? "gid" : "uid", id) < 0) {
             fclose(file); return -1;
         }
         if (!groups) {
             if (fprintf(stream, ",\"gid\":%lu,\"shell\":", gid) < 0 ||
-                json_string(stream, shell != NULL ? shell : "") != 0) {
+                json_string(stream, fields[6]) != 0) {
                 fclose(file); return -1;
             }
-            (void)gecos;
-            (void)home;
         }
         if (fputc('}', stream) == EOF) { fclose(file); return -1; }
         first = 0;
@@ -237,25 +284,57 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
 }
 
 static int write_mounts(FILE *stream, const char *root) {
-    char path[INVENTORY_PATH_MAX], source[256], target[256], type[64], options[512];
+    char path[INVENTORY_PATH_MAX], line[INVENTORY_LINE_MAX];
     if (make_path(path, sizeof(path), root, "proc/mounts") != 0) return -1;
     FILE *file = fopen(path, "r");
     if (file == NULL) return fputs("[]", stream) == EOF ? -1 : 0;
     if (fputc('[', stream) == EOF) { fclose(file); return -1; }
+
     int first = 1;
+    int failed = 0;
+    int line_status;
     size_t count = 0;
-    while (count < INVENTORY_ITEM_MAX &&
-           fscanf(file, "%255s %255s %63s %511s %*d %*d", source, target, type, options) == 4) {
+    size_t examined = 0;
+    while (count < INVENTORY_ITEM_MAX && examined++ < INVENTORY_SCAN_MAX &&
+           (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
+        if (line_status == -1) { failed = 1; break; }
+        if (line_status < 0) continue;
+
+        char *fields[7];
+        char *save = NULL;
+        size_t field_count = 0;
+        char *token = strtok_r(line, " \t", &save);
+        while (token != NULL && field_count < 7) {
+            fields[field_count++] = token;
+            token = strtok_r(NULL, " \t", &save);
+        }
+        if (field_count != 6 || token != NULL ||
+            strlen(fields[0]) >= 256 || strlen(fields[1]) >= 256 ||
+            strlen(fields[2]) >= 64 || strlen(fields[3]) >= 512)
+            continue;
+
+        unsigned long dump_frequency = 0;
+        unsigned long pass_number = 0;
+        if (parse_unsigned_long_decimal(fields[4], &dump_frequency) != 0 ||
+            dump_frequency > UINT_MAX ||
+            parse_unsigned_long_decimal(fields[5], &pass_number) != 0 ||
+            pass_number > UINT_MAX)
+            continue;
+
         if ((!first && fputc(',', stream) == EOF) ||
-            fputs("{\"source\":", stream) == EOF || json_string(stream, source) != 0 ||
-            fputs(",\"target\":", stream) == EOF || json_string(stream, target) != 0 ||
-            fputs(",\"type\":", stream) == EOF || json_string(stream, type) != 0 ||
-            fputs(",\"options\":", stream) == EOF || json_string(stream, options) != 0 ||
-            fputc('}', stream) == EOF) { fclose(file); return -1; }
+            fputs("{\"source\":", stream) == EOF || json_string(stream, fields[0]) != 0 ||
+            fputs(",\"target\":", stream) == EOF || json_string(stream, fields[1]) != 0 ||
+            fputs(",\"type\":", stream) == EOF || json_string(stream, fields[2]) != 0 ||
+            fputs(",\"options\":", stream) == EOF || json_string(stream, fields[3]) != 0 ||
+            fputc('}', stream) == EOF) {
+            failed = 1;
+            break;
+        }
         first = 0;
         count++;
     }
-    int failed = ferror(file);
+
+    if (ferror(file)) failed = 1;
     if (fclose(file) != 0) failed = 1;
     if (fputc(']', stream) == EOF || failed) return -1;
     return 0;
@@ -267,13 +346,17 @@ static int write_interfaces(FILE *stream) {
     if (fputc('[', stream) == EOF) { freeifaddrs(addresses); return -1; }
     int first = 1;
     size_t count = 0;
-    for (struct ifaddrs *item = addresses; item != NULL && count < INVENTORY_ITEM_MAX;
+    size_t examined = 0;
+    for (struct ifaddrs *item = addresses; item != NULL &&
+         count < INVENTORY_ITEM_MAX && examined++ < INVENTORY_SCAN_MAX;
          item = item->ifa_next) {
         if (item->ifa_name == NULL || item->ifa_addr == NULL ||
             (item->ifa_addr->sa_family != AF_INET && item->ifa_addr->sa_family != AF_INET6))
             continue;
         int duplicate = 0;
-        for (struct ifaddrs *prior = addresses; prior != item; prior = prior->ifa_next) {
+        size_t prior_examined = 0;
+        for (struct ifaddrs *prior = addresses; prior != item &&
+             prior_examined++ < INVENTORY_SCAN_MAX; prior = prior->ifa_next) {
             if (prior->ifa_name != NULL && strcmp(prior->ifa_name, item->ifa_name) == 0 &&
                 prior->ifa_addr != NULL &&
                 (prior->ifa_addr->sa_family == AF_INET || prior->ifa_addr->sa_family == AF_INET6)) {
@@ -289,7 +372,9 @@ static int write_interfaces(FILE *stream) {
             freeifaddrs(addresses); return -1;
         }
         int first_address = 1;
-        for (struct ifaddrs *address = addresses; address != NULL; address = address->ifa_next) {
+        size_t address_examined = 0;
+        for (struct ifaddrs *address = addresses; address != NULL &&
+             address_examined++ < INVENTORY_SCAN_MAX; address = address->ifa_next) {
             if (address->ifa_name == NULL || strcmp(address->ifa_name, item->ifa_name) != 0 ||
                 address->ifa_addr == NULL)
                 continue;
@@ -323,13 +408,15 @@ static int write_socket_file(FILE *stream, const char *root, const char *relativ
     if (make_path(path, sizeof(path), root, relative) != 0) return -1;
     FILE *file = fopen(path, "r");
     if (file == NULL) return 0;
-    if (fgets(line, sizeof(line), file) == NULL) {
-        int failed = ferror(file);
+    int line_status = read_inventory_line(file, line, sizeof(line));
+    if (line_status == 0 || line_status == -1) {
+        int failed = line_status == -1;
         if (fclose(file) != 0) failed = 1;
         return failed ? -1 : 0;
-    } /* Skip the procfs table header. */
-    int line_status;
-    while (*count < INVENTORY_ITEM_MAX &&
+    } /* Skip the complete procfs table header, even when it is malformed. */
+
+    size_t examined = 0;
+    while (*count < INVENTORY_ITEM_MAX && examined++ < INVENTORY_SCAN_MAX &&
            (line_status = read_inventory_line(file, line, sizeof(line))) != 0) {
         if (line_status < 0) { if (line_status == -1) { fclose(file); return -1; } continue; }
         char local[64], remote[64], state[8];
@@ -384,8 +471,20 @@ int audit_write_inventory_json(FILE *stream, const char *root) {
     available_memory = read_meminfo_value(root, "MemAvailable");
     if (make_path(path, sizeof(path), root, "proc/uptime") == 0) {
         FILE *file = fopen(path, "r");
-        double seconds = 0.0;
-        if (file != NULL) { if (fscanf(file, "%lf", &seconds) == 1 && seconds >= 0.0) uptime = (unsigned long long)seconds; fclose(file); }
+        char line[INVENTORY_LINE_MAX];
+        if (file != NULL) {
+            int line_status = read_inventory_line(file, line, sizeof(line));
+            if (line_status == 1) {
+                char *end = NULL;
+                errno = 0;
+                double seconds = strtod(line, &end);
+                if (end != line && (*end == '\0' || isspace((unsigned char)*end)) &&
+                    errno != ERANGE && isfinite(seconds) &&
+                    seconds >= 0.0 && seconds < (double)ULLONG_MAX)
+                    uptime = (unsigned long long)seconds;
+            }
+            fclose(file);
+        }
     }
 
     if (fprintf(stream, "{\"schema_version\":1,\"collected_at\":%lld,\"system\":{\"os\":",
