@@ -222,6 +222,13 @@ static void test_missing_and_malformed_sources(void) {
     ASSERT_TRUE(write_file(path, "MemTotal: invalid kB\nMemAvailable: unavailable kB\n", 0600));
     snprintf(path, sizeof(path), "%s/proc/uptime", root);
     ASSERT_TRUE(write_file(path, "-1.0 0.0\n", 0600));
+    snprintf(path, sizeof(path), "%s/etc/passwd", root);
+    char oversized[1200]; memset(oversized, 'X', sizeof(oversized) - 1); oversized[sizeof(oversized) - 1] = '\0';
+    FILE *account_file = fopen(path, "w"); ASSERT_TRUE(account_file != NULL);
+    if (account_file != NULL) { fputs(oversized, account_file); fputs("\nvalid:x:1001:100:Valid:/home/valid:/bin/sh\n", account_file); fclose(account_file); }
+    snprintf(path, sizeof(path), "%s/proc/net", root); ASSERT_TRUE(make_directory(path));
+    snprintf(path, sizeof(path), "%s/proc/net/tcp", root);
+    ASSERT_TRUE(write_file(path, "header\n", 0600));
 
     FILE *stream = tmpfile();
     ASSERT_TRUE(stream != NULL);
@@ -243,7 +250,8 @@ static void test_missing_and_malformed_sources(void) {
     ASSERT_TRUE(strstr(output, "\"uptime_seconds\":0") != NULL);
     ASSERT_TRUE(strstr(output, "\"packages\":[]") != NULL);
     ASSERT_TRUE(strstr(output, "\"enabled_services\":[]") != NULL);
-    ASSERT_TRUE(strstr(output, "\"users\":[]") != NULL);
+    ASSERT_TRUE(strstr(output, "\"users\":[{\"name\":\"valid\",\"uid\":1001") != NULL);
+    ASSERT_TRUE(strstr(output, "XXXXXXXXXXXXXXXX") == NULL);
     ASSERT_TRUE(strstr(output, "\"groups\":[]") != NULL);
     ASSERT_TRUE(strstr(output, "\"mounts\":[]") != NULL);
     ASSERT_TRUE(strstr(output, "\"listening_sockets\":[]") != NULL);
@@ -254,6 +262,9 @@ static void test_missing_and_malformed_sources(void) {
     snprintf(path, sizeof(path), "%s/proc/cpuinfo", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/meminfo", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/uptime", root); unlink(path);
+    snprintf(path, sizeof(path), "%s/etc/passwd", root); unlink(path);
+    snprintf(path, sizeof(path), "%s/proc/net/tcp", root); unlink(path);
+    snprintf(path, sizeof(path), "%s/proc/net", root); rmdir(path);
     snprintf(path, sizeof(path), "%s/etc", root); rmdir(path);
     snprintf(path, sizeof(path), "%s/proc", root); rmdir(path);
     rmdir(root);
