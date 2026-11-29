@@ -111,6 +111,8 @@ static void test_inventory_fixture(void) {
     ASSERT_TRUE(write_file(path,
         "root:private-password-hash:0:0:root:/root:/bin/bash\n"
         "alice:x:1000:100:Alice:/home/alice:/bin/sh\n"
+        "empty::2001:2001:Empty:/home/empty:/bin/sh\n"
+        "broken:x::100:Broken:/home/broken:/bin/false\n"
         "invalid:x:not-a-number:100:Invalid:/home/invalid:/bin/false\n", 0600));
     snprintf(path, sizeof(path), "%s/etc/group", root);
     ASSERT_TRUE(write_file(path, "root:x:0:\nusers:x:100:alice\ninvalid:x:nope:alice\n", 0600));
@@ -160,6 +162,8 @@ static void test_inventory_fixture(void) {
 
     /* Assert: account credentials and home paths are not disclosed. */
     ASSERT_TRUE(strstr(output, "\"name\":\"alice\",\"uid\":1000") != NULL);
+    ASSERT_TRUE(strstr(output, "\"name\":\"empty\",\"uid\":2001") != NULL);
+    ASSERT_TRUE(strstr(output, "\"name\":\"broken\"") == NULL);
     ASSERT_TRUE(strstr(output, "\"name\":\"users\",\"gid\":100") != NULL);
     ASSERT_TRUE(strstr(output, "\"shell\":\"/bin/bash\"") != NULL);
     ASSERT_TRUE(strstr(output, "\"shell\":\"/bin/sh\"") != NULL);
