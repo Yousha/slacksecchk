@@ -72,6 +72,10 @@ static void test_cron_and_log_metadata(void)
     ASSERT_TRUE(audit_cron_file_secure(user, S_IFREG | 0600, user) == 1);
     ASSERT_TRUE(audit_cron_file_secure(user, S_IFREG | 0640, user) == 0);
     ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0600, user) == 0);
+    ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0644, 0) == 1);
+    ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0664, 0) == 0);
+    ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0600, (uid_t)-1) == 1);
+    ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0644, (uid_t)-1) == 0);
     ASSERT_TRUE(audit_log_file_secure(0, S_IFREG | 0640, 0640) == 1);
     ASSERT_TRUE(audit_log_file_secure(0, S_IFREG | 0660, 0640) == 0);
     ASSERT_TRUE(audit_log_file_secure(user, S_IFREG | 0600, 0600) == 0);
