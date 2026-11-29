@@ -259,4 +259,14 @@ else
     exit 1
 fi
 
+# Phase 16: verify the SSH host-key audit is registered in structured output.
+ssh_key_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json >"$OUTPUT" 2>&1 || ssh_key_status=$?
+if [[ $ssh_key_status -gt 2 ]] || ! grep -Fq '"rule_id":"SSC-SSH-HOST-KEY-PERMISSIONS"' "$OUTPUT"; then
+    echo "FAIL - SSH host-key permission rule missing from JSON findings"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - SSH host-key permission rule is registered"
+
 echo "Smoke tests passed."
