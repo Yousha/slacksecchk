@@ -179,8 +179,8 @@ int audit_firewall_input_protected(const char *rules)
 {
     if (rules == NULL || rules[0] == '\0')
         return -1;
-    int nft_input_chain = 0;
-    int nft_input_hook = 0;
+    int input_seen = 0, unprotected = 0;
+    int nft_input_chain = 0, nft_input_hook = 0, nft_policy_seen = 0;
     char line[2048];
     const char *cursor = rules;
     while (*cursor != '\0') {
@@ -196,32 +196,42 @@ int audit_firewall_input_protected(const char *rules)
 
         if (strncmp(active, ":INPUT ", 7) == 0 ||
             strncmp(active, "-P INPUT ", 9) == 0) {
-            if (strstr(active, " DROP") != NULL ||
-                strstr(active, " REJECT") != NULL)
-                return 1;
+            input_seen = 1;
+            if (strstr(active, " DROP") == NULL &&
+                strstr(active, " REJECT") == NULL)
+                unprotected = 1;
         }
         if (strstr(active, "chain input") != NULL && strchr(active, '{') != NULL) {
             nft_input_chain = 1;
             nft_input_hook = 0;
+            nft_policy_seen = 0;
         } else if (nft_input_chain && strstr(active, "hook input") != NULL) {
             nft_input_hook = 1;
-            if (strstr(active, "policy drop") != NULL ||
-                strstr(active, "policy reject") != NULL)
-                return 1;
+            input_seen = 1;
+        }
+        if (nft_input_chain && nft_input_hook &&
+            (strstr(active, "policy drop") != NULL ||
+             strstr(active, "policy reject") != NULL)) {
+            nft_policy_seen = 1;
         } else if (nft_input_chain && nft_input_hook &&
-                   (strstr(active, "policy drop") != NULL ||
-                    strstr(active, "policy reject") != NULL)) {
-            return 1;
+                   strstr(active, "policy accept") != NULL) {
+            nft_policy_seen = 1;
+            unprotected = 1;
         }
         if (nft_input_chain && strchr(active, '}') != NULL) {
+            if (nft_input_hook && !nft_policy_seen)
+                unprotected = 1;
             nft_input_chain = 0;
             nft_input_hook = 0;
+            nft_policy_seen = 0;
         }
         if (end == NULL)
             break;
         cursor = end + 1;
     }
-    return 0;
+    if (!input_seen)
+        return -1;
+    return unprotected ? 0 : 1;
 }
 
 static int inspect_path(const char *path, struct stat *metadata)
@@ -757,12 +767,19 @@ static int collect_firewall_rules(char *output, size_t size)
     int status = audit_capture_command(nft_argv, output, size);
     if (status == 0)
         return 0;
+
+    char ipv4[32768], ipv6[32768];
     const char *iptables_argv[] = {"iptables-save", NULL};
-    status = audit_capture_command(iptables_argv, output, size);
-    if (status == 0)
-        return 0;
     const char *ip6tables_argv[] = {"ip6tables-save", NULL};
-    return audit_capture_command(ip6tables_argv, output, size);
+    int ipv4_status = audit_capture_command(iptables_argv, ipv4, sizeof(ipv4));
+    int ipv6_status = audit_capture_command(ip6tables_argv, ipv6, sizeof(ipv6));
+    if (ipv4_status != 0)
+        return ipv4_status;
+    if (ipv6_status != 0)
+        return ipv6_status;
+    int length = snprintf(output, size, "# IPv4 filter rules\n%s\n# IPv6 filter rules\n%s",
+                          ipv4, ipv6);
+    return length >= 0 && (size_t)length < size ? 0 : -2;
 }
 
 void check_firewall_service_exposure(void)
