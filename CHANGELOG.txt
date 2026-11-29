@@ -1,4 +1,9 @@
 slacksecchk 1.1.0.0 - 2026-11-29
+* Add --remediation-plan to generate a manual-only JSON remediation plan from failed findings with curated guidance.
+* Include evidence, severity, reviewed action, and references while explicitly marking every plan item as unapplied.
+* Never execute remediation commands or modify system configuration; omit findings without reviewed guidance.
+* Add unit and CLI smoke tests for remediation-plan contents and its no-change safety contract.
+slacksecchk 1.1.0.0 - 2026-11-29
 * Audit SSH host private keys in /etc/ssh without following symlinks.
 * Require SSH host private keys to be regular files owned by root, readable by root, and inaccessible to group and other users.
 * Report missing host keys and incomplete directory inspection as unverified rather than passing.
