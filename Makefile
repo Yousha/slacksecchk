@@ -6,6 +6,25 @@ DEBUG_CFLAGS ?= -Wall -Wextra -g -std=c99
 CPPFLAGS ?=
 LDFLAGS ?=
 
+VERSION_FILE = VERSION.txt
+VERSION = $(strip $(shell cat $(VERSION_FILE) 2>/dev/null))
+VERSION_VALID = $(shell printf '%s\n' '$(VERSION)' | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' && echo yes)
+ifneq ($(VERSION_VALID),yes)
+$(error VERSION.txt must contain MAJOR.MINOR.PATCH.BUILD, for example 1.1.0.0)
+endif
+CPPFLAGS += -DSLACKSECCHK_VERSION=\\\"$(VERSION)\\\"
+
+ARCH ?= native
+ifeq ($(ARCH),x86)
+ARCH_FLAGS = -m32
+else ifeq ($(ARCH),x64)
+ARCH_FLAGS = -m64
+else ifeq ($(ARCH),native)
+ARCH_FLAGS =
+else
+$(error Unsupported ARCH '$(ARCH)'; use native, x86, or x64)
+endif
+
 TARGET = artifacts/slacksecchk
 OBJS = artifacts/slacksecchk.o artifacts/rules.o artifacts/audit_utils.o \
        artifacts/rules_packages.o artifacts/rules_services.o artifacts/rules_boot.o \
@@ -18,26 +37,26 @@ SECURITY_TEST = artifacts/test_security_checks
 
 all: $(TARGET)
 
-$(TARGET): $(OBJS)
+$(TARGET): $(OBJS) $(VERSION_FILE)
 	@echo "Linking executable..."
-	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -o $@ $(OBJS) $(LDFLAGS) $(ARCH_FLAGS)
 
-artifacts/%.o: src/%.c src/rules.h src/audit_utils.h
+artifacts/%.o: src/%.c src/rules.h src/audit_utils.h $(VERSION_FILE)
 	@mkdir -p artifacts
 	@echo "Compiling $<..."
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -c $< -o $@
 
-$(INVENTORY_TEST): tests/test_system_inventory.c src/system_inventory.c src/system_inventory.h
+$(INVENTORY_TEST): tests/test_system_inventory.c src/system_inventory.c src/system_inventory.h $(VERSION_FILE)
 	@mkdir -p artifacts
-	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_system_inventory.c src/system_inventory.c -o $@ $(LDFLAGS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -Isrc tests/test_system_inventory.c src/system_inventory.c -o $@ $(LDFLAGS) $(ARCH_FLAGS)
 
-$(SECURITY_TEST): tests/test_security_checks.c src/security_checks.c src/security_checks.h src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h
+$(SECURITY_TEST): tests/test_security_checks.c src/security_checks.c src/security_checks.h src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h $(VERSION_FILE)
 	@mkdir -p artifacts
-	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_security_checks.c src/security_checks.c src/audit_utils.c src/system_inventory.c -o $@ $(LDFLAGS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -Isrc tests/test_security_checks.c src/security_checks.c src/audit_utils.c src/system_inventory.c -o $@ $(LDFLAGS) $(ARCH_FLAGS)
 
-$(UNIT_TEST): tests/test_audit_utils.c src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h
+$(UNIT_TEST): tests/test_audit_utils.c src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h $(VERSION_FILE)
 	@mkdir -p artifacts
-	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_audit_utils.c src/audit_utils.c src/system_inventory.c -o $@ $(LDFLAGS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -Isrc tests/test_audit_utils.c src/audit_utils.c src/system_inventory.c -o $@ $(LDFLAGS) $(ARCH_FLAGS)
 
 debug:
 	$(MAKE) clean
@@ -70,6 +89,6 @@ checksums:
 	find . -type f -not -path './.git/*' -not -path './artifacts/*' -not -name 'Checksums.sha256' -print0 | sort -z | xargs -0 sha256sum > Checksums.sha256
 
 usage:
-	@echo "Usage: make [all | clean | test | checksums | install | uninstall | debug]"
+	@echo "Usage: make [ARCH=native|x86|x64] [all | clean | test | checksums | install | uninstall | debug]"
 
 .PHONY: all clean test checksums install uninstall debug usage

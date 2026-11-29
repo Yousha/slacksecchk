@@ -1,4 +1,4 @@
-name: Compile and Test
+name: Build and Test
 
 permissions:
   contents: read
@@ -13,31 +13,80 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  yaml:
+    name: YAML validation
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Install YAML linter
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y yamllint
+      - name: Lint workflow files
+        run: yamllint -d relaxed .github/workflows/action.yml
+
+  build:
+    name: Slackware ${{ matrix.slackware }} (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slackware: "14.2"
+            arch: x86
+            platform: 386
+            elf_class: ELF32
+            elf_machine: Intel 80386
+          - slackware: "14.2"
+            arch: x64
+            platform: amd64
+            elf_class: ELF64
+            elf_machine: Advanced Micro Devices X86-64
+          - slackware: "15.0"
+            arch: x86
+            platform: 386
+            elf_class: ELF32
+            elf_machine: Intel 80386
+          - slackware: "15.0"
+            arch: x64
+            platform: amd64
+            elf_class: ELF64
+            elf_machine: Advanced Micro Devices X86-64
 
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Update package index
-        run: sudo apt-get update
-
-      - name: Install build and lint tools
-        run: sudo apt-get install --no-install-recommends -y build-essential yamllint
-
-      - name: Lint YAML files
-        run: find . -type f \( -name "*.yml" -o -name "*.yaml" \) -not -path "./.git/*" -print0 | xargs -0 -r yamllint -d relaxed
-
-      - name: Clean
-        run: make clean
-
-      - name: Build
-        run: make
-
-      - name: Test
-        run: make test
-
-      - name: Verify checksum generation
-        run: make checksums && sha256sum -c Checksums.sha256 && rm -f Checksums.sha256
+      - name: Install tools, clean build, tests, and architecture verification
+        env:
+          SLACKWARE_VERSION: ${{ matrix.slackware }}
+          BUILD_ARCH: ${{ matrix.arch }}
+          CONTAINER_PLATFORM: ${{ matrix.platform }}
+          EXPECTED_ELF_CLASS: ${{ matrix.elf_class }}
+          EXPECTED_ELF_MACHINE: ${{ matrix.elf_machine }}
+        run: |
+          docker run --rm \
+            --platform "linux/${CONTAINER_PLATFORM}" \
+            -e BUILD_ARCH="${BUILD_ARCH}" \
+            -e EXPECTED_ELF_CLASS="${EXPECTED_ELF_CLASS}" \
+            -e EXPECTED_ELF_MACHINE="${EXPECTED_ELF_MACHINE}" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -w /workspace \
+            "aclemons/slackware:${SLACKWARE_VERSION}" \
+            bash -lc '
+              set -eu
+              slackpkg -batch=on -default_answer=y update
+              slackpkg -batch=on -default_answer=y install gcc make binutils
+              make clean
+              make ARCH="$BUILD_ARCH"
+              make test ARCH="$BUILD_ARCH"
+              ./artifacts/slacksecchk --version | grep -Fx "slacksecchk $(cat VERSION.txt)"
+              readelf -h artifacts/slacksecchk | grep -F "Class: $EXPECTED_ELF_CLASS"
+              readelf -h artifacts/slacksecchk | grep -F "Machine: $EXPECTED_ELF_MACHINE"
+              make checksums ARCH="$BUILD_ARCH"
+              sha256sum -c Checksums.sha256
+              rm -f Checksums.sha256
+            '

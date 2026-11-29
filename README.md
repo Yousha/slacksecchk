@@ -20,7 +20,7 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 
 ## Requirements
 
-- Slackware Linux (the checks are intended for Slackware; other distributions are not currently supported).
+- Slackware Linux (the security checks are intended for Slackware; CI validates clean builds and tests on Slackware 14.2 and 15.0 for x86 and x86_64).
 - GCC and GNU Make to build from source.
 - Root privileges are recommended when running the audit so checks can read protected system files and inspect system state.
 
@@ -45,6 +45,15 @@ make
 
 The executable is created at `artifacts/slacksecchk`.
 
+Select an explicit target architecture when required:
+
+```bash
+make clean && make ARCH=x86
+make clean && make ARCH=x64
+```
+
+`ARCH=native` is the default. The x86 target uses GCC's `-m32` option and requires a working 32-bit compiler and C library; the x64 target uses `-m64`. The selected architecture is applied consistently to the application and test binaries.
+
 Useful Make targets:
 
 | Command | Description |
@@ -56,6 +65,12 @@ Useful Make targets:
 | `make checksums` | Generate a fresh `Checksums.sha256` manifest for the working tree. |
 | `sudo make install` | Install to `/usr/local/bin/slacksecchk` (requires root privileges). |
 | `sudo make uninstall` | Remove the installed executable (requires root privileges). |
+
+## Versioning and releases
+
+`VERSION.txt` is the single source of truth for the application version. The format is `MAJOR.MINOR.PATCH.BUILD` (four numeric components), for example `1.1.0.0`. The Makefile validates this value and supplies it to the application at compile time. The `--version` output and structured report metadata use the same value.
+
+The current development version is `1.1.0.0`; it remains unreleased until a matching Git tag and GitHub release are published. Release tags must exactly match `VERSION.txt`. Use an ISO 8601 date (`YYYY-MM-DD`) in the changelog heading and release title: `slacksecchk VERSION - YYYY-MM-DD`.
 
 ## Command-line options
 
@@ -176,9 +191,9 @@ The fixture-based unit suite covers SSH host-key metadata policy (root ownership
 
 ## CI
 
-GitHub Actions runs on pushes and pull requests targeting `main`. The workflow checks out the repository, lints YAML files, builds with GCC on Ubuntu, and runs the test suite.
+GitHub Actions runs on pushes and pull requests targeting `main`. It lints the workflow and performs clean builds and the complete test suite in Slackware 14.2 and 15.0 containers for both x86 and x86_64. Each build verifies that the executable reports the version from `VERSION.txt` and that its ELF class and machine match the selected architecture.
 
-This CI job validates the build and basic execution path on Ubuntu; it does not replace testing on supported Slackware releases.
+The security checks are Slackware-specific. Passing the build matrix on these releases does not imply that the audit rules support other GNU/Linux distributions.
 
 ## Contributing
 

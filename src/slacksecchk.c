@@ -1,13 +1,12 @@
 /**
  * Name: SlackSecChk
  * Description: A C tool to audit Slackware Linux(>=14) security against CIS, NSA, and DISA benchmarks
- * Version: 1.1.0.0
+ * Version: VERSION.txt
  * Locale: en_International
  * Last update: 2026
- * Architecture: 64bit
- * API: libc 2.31
- * Compiler: GCC 10.1.*
- * Builder: CMake 3.18.*
+ * Architecture: x86 / x86_64
+ * Compiler: GCC
+ * Builder: GNU Make
  * License: GPL-3.0
  * Copyright: Copyright 2025-2026 Yousha Aleayoub.
  * Producer: Yousha Aleayoub
@@ -30,7 +29,9 @@
    } \
 } while (0)
 
-#define SLACKSECCHK_VERSION "1.1.0.0"
+#ifndef SLACKSECCHK_VERSION
+#error "SLACKSECCHK_VERSION must be supplied by the Makefile from VERSION.txt"
+#endif
 
 static void print_usage(FILE *stream) {
    fprintf(stream,
