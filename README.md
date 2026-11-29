@@ -20,7 +20,7 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 
 ## Requirements
 
-- Slackware Linux (the security checks are intended for Slackware; CI validates clean builds and tests on Slackware 14.2 and 15.0 for x86 and x86_64).
+- Slackware Linux (the security checks are intended for Slackware; CI validates x86_64 builds and tests on Slackware 14.2 and 15.0, plus x86 builds and tests on Ubuntu).
 - GCC and GNU Make to build from source.
 - Root privileges are recommended when running the audit so checks can read protected system files and inspect system state.
 
@@ -191,9 +191,9 @@ The fixture-based unit suite covers SSH host-key metadata policy (root ownership
 
 ## CI
 
-GitHub Actions runs on pushes and pull requests targeting `main`. It lints the workflow and performs clean builds and the complete test suite in Slackware 14.2 and 15.0 containers for both x86 and x86_64. Each build verifies that the executable reports the version from `VERSION.txt` and that its ELF class and machine match the selected architecture.
+GitHub Actions runs on pushes and pull requests targeting `main`. It lints the workflow, performs clean x86_64 builds and the complete test suite in Slackware 14.2 and 15.0 containers, and performs a clean x86 build and test run on Ubuntu with GCC multilib. Each job verifies that the executable reports the version from `VERSION.txt` and that its ELF class and machine match the selected architecture. The Slackware containers install GCC, GNU Make, binutils, and the Guile runtime required by the distribution's GNU Make package.
 
-The security checks are Slackware-specific. Passing the build matrix on these releases does not imply that the audit rules support other GNU/Linux distributions.
+The security checks are Slackware-specific. The Ubuntu job validates the x86 build output and test execution; it does not imply that the audit rules support Ubuntu or other GNU/Linux distributions.
 
 ## Contributing
 
