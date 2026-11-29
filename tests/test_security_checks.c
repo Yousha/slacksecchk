@@ -102,6 +102,8 @@ static void test_shadow_aging_policy(void)
     const char *valid = "alice:$6$hash:20000:1:90:7:30::";
     /* Act / Assert */
     ASSERT_TRUE(audit_shadow_aging_secure(valid, 90, 1, 7, 20050) == 1);
+    ASSERT_TRUE(audit_shadow_aging_secure("alice:$6$hash::1:90:7:30::", 90, 1, 7, 20050) == 0);
+    ASSERT_TRUE(audit_shadow_aging_secure(valid, 90, 1, 91, 20050) == 0);
     ASSERT_TRUE(audit_shadow_aging_secure(valid, 60, 1, 7, 20050) == 0);
     ASSERT_TRUE(audit_shadow_aging_secure(valid, 90, 2, 7, 20050) == 0);
     ASSERT_TRUE(audit_shadow_aging_secure(valid, 90, 1, 8, 20050) == 0);
