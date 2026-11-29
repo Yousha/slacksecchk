@@ -222,7 +222,8 @@ int audit_firewall_input_protected(const char *rules)
             nft_input_chain = 1;
             nft_input_hook = 0;
             nft_policy_seen = 0;
-        } else if (nft_input_chain && strstr(active, "hook input") != NULL) {
+        }
+        if (nft_input_chain && strstr(active, "hook input") != NULL) {
             nft_input_hook = 1;
             input_seen = 1;
         }
