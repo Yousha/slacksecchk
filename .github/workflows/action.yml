@@ -58,13 +58,13 @@ jobs:
             bash -lc '
               set -eu
               slackpkg -batch=on -default_answer=y update
-              slackpkg -batch=on -default_answer=y install gcc make binutils guile
+              slackpkg -batch=on -default_answer=y install gcc make binutils guile gc
               make clean
               make ARCH=x64
               make test ARCH=x64
               ./artifacts/slacksecchk --version | grep -Fx "slacksecchk $(cat VERSION.txt)"
-              readelf -h artifacts/slacksecchk | grep -F "Class: ELF64"
-              readelf -h artifacts/slacksecchk | grep -F "Machine: Advanced Micro Devices X86-64"
+              readelf -h artifacts/slacksecchk | grep -E "Class:[[:space:]]+ELF64"
+              readelf -h artifacts/slacksecchk | grep -E "Machine:[[:space:]]+Advanced Micro Devices X86-64"
               make checksums
               sha256sum -c Checksums.sha256
               rm -f Checksums.sha256
@@ -87,8 +87,8 @@ jobs:
           make ARCH=x86
           make test ARCH=x86
           ./artifacts/slacksecchk --version | grep -Fx "slacksecchk $(cat VERSION.txt)"
-          readelf -h artifacts/slacksecchk | grep -F "Class: ELF32"
-          readelf -h artifacts/slacksecchk | grep -F "Machine: Intel 80386"
+          readelf -h artifacts/slacksecchk | grep -E "Class:[[:space:]]+ELF32"
+          readelf -h artifacts/slacksecchk | grep -E "Machine:[[:space:]]+Intel 80386"
           make checksums
           sha256sum -c Checksums.sha256
           rm -f Checksums.sha256
