@@ -1,4 +1,9 @@
-slacksecchk 1.1.0.0 - 2026-11-29
+slacksecchk 1.1.0.0 - Unreleased
+* Use VERSION.txt as the single source of truth for the four-component application version.
+* Validate version metadata and inject it into the application during compilation.
+* Add explicit x86 and x64 build targets for application and test binaries.
+* Validate clean builds, tests, version consistency, and ELF architecture on Slackware 14.2 and 15.0.
+* Synchronize build, versioning, CI, and release guidance in the README.
 * Bound inventory directory enumeration to prevent excessive work on unusually large or hostile directories.
 * Reject and drain overlong inventory records instead of parsing truncated fragments from procfs and account files.
 * Add regression coverage for overlong account records and valid records following them.
@@ -25,7 +30,6 @@ slacksecchk 1.1.0.0 - 2026-11-29
 * Add curated remediation guidance and manual references for selected high-impact audit rules.
 * Classify informational and not-applicable rule results explicitly while preserving unverified status for incomplete checks.
 * Add regression tests for finding classification, evidence sanitization, remediation metadata, and empty rule IDs.
-slacksecchk 1.1.0.0 - 2026-11-28
 * Add opt-in system inventory collection through --inventory, independently of security audit rules.
 * Include OS, kernel, CPU, memory, packages, enabled rc.d scripts, account identifiers, mounts, and network interface metadata in JSON inventory output.
 * Support combined structured audit and inventory reports with --format=json --inventory.
@@ -48,7 +52,6 @@ slacksecchk 1.1.0.0 - 2026-11-28
 * Add automatic terminal color detection with NO_COLOR and TERM=dumb support.
 * Add --color=auto|always|never and --no-color options for predictable redirected output.
 * Add smoke tests for CLI options and ANSI color behavior.
-slacksecchk 1.1.0.0 - 2026-11-27
 * Expand effective OpenSSH hardening checks for root login, password authentication, empty passwords, public-key authentication, X11 forwarding, and authentication attempts.
 * Add kernel hardening checks for unprivileged BPF, perf events, and BPF JIT hardening when supported by the running kernel.
 * Add exact, case-insensitive configuration key/value parsing with duplicate-key ambiguity detection and fixture tests.
@@ -69,7 +72,7 @@ slacksecchk 1.1.0.0 - 2026-11-27
 * Logging: syslog remote reception review, /var/log permissions.
 * Misc: X11 -nolisten tcp, compiler presence, issue file leakage, legacy .rhosts/.netrc/hosts.equiv.
 
-slacksecchk 1.0.3.3 - Unreleased
+slacksecchk 1.0.3.3 - 2025-10-18
 -------------------------
 * Align project metadata with the application version.
 * Correct CI checkout and YAML lint ordering.
@@ -78,12 +81,12 @@ slacksecchk 1.0.3.3 - Unreleased
 * Correct build, install, and usage documentation.
 * Replace the invalid legacy checksum list with a reproducible checksum target.
 
-slacksecchk 1.0.2.2 - 2025-5-20
+slacksecchk 1.0.2.2 - 2025-05-20
 -------------------------
 * Improve E2E test.
 * Improve makefile config.
 * Cleanup.
 
-slacksecchk 1.0.0.1 - 2020-1-9
+slacksecchk 1.0.0.1 - 2020-01-09
 -------------------------
 * Initial release.

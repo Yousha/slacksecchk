@@ -94,7 +94,7 @@ if [[ $json_status -gt 2 ]]; then
 fi
 if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
    [[ $(head -c 1 "$OUTPUT") != "{" ]] ||
-   [[ $(tail -n 1 "$OUTPUT" | tr -d '\n' | tail -c 1) != "}" ]] ||
+   ! grep -Eq '}$' "$OUTPUT" ||
    ! grep -Fq '"schema_version":2' "$OUTPUT" ||
    ! grep -Fq '"tool":"slacksecchk"' "$OUTPUT" ||
    ! grep -Fq '"summary":' "$OUTPUT" ||
@@ -120,7 +120,7 @@ if [[ $sarif_status -gt 2 ]]; then
 fi
 if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
    [[ $(head -c 1 "$OUTPUT") != "{" ]] ||
-   [[ $(tail -n 1 "$OUTPUT" | tr -d '\n' | tail -c 1) != "}" ]] ||
+   ! grep -Eq '}$' "$OUTPUT" ||
    ! grep -Fq '"$schema":"https://json.schemastore.org/sarif-2.1.0.json"' "$OUTPUT" ||
    ! grep -Fq '"version":"2.1.0"' "$OUTPUT" ||
    ! grep -Fq '"tool":{"driver":' "$OUTPUT" ||
