@@ -1,4 +1,5 @@
 slacksecchk 1.1.0.0 - Unreleased
+* Remove per-rule enable/disable controls, severity filtering, and INI rule-configuration support.
 * Use VERSION.txt as the single source of truth for the four-component application version.
 * Validate version metadata and inject it into the application during compilation.
 * Add explicit x86 and x64 build targets for application and test binaries.
