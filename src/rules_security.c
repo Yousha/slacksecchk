@@ -444,7 +444,8 @@ static void inspect_cron_directory(const char *path, int spool, int *issues, int
     struct dirent *entry;
     errno = 0;
     while ((entry = readdir(directory)) != NULL) {
-        if (entry->d_name[0] == '.')
+        if (strcmp(entry->d_name, ".") == 0 ||
+            strcmp(entry->d_name, "..") == 0)
             continue;
         char child[PATH_MAX];
         int length = snprintf(child, sizeof(child), "%s/%s", path, entry->d_name);
