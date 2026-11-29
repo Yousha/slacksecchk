@@ -1,3 +1,4 @@
+#define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #include "rules.h"
 #include "audit_utils.h"
@@ -671,7 +672,7 @@ void check_account_aging_shell_policy(void)
             extra_uid0++;
             issues++;
         }
-        if (uid < 1000)
+        if (uid < 1000 && uid != 0)
             continue;
         users++;
         const char *shell = fields[6][0] == '\0' ? "/bin/sh" : fields[6];
@@ -723,7 +724,7 @@ void check_sensitive_log_permissions(void)
         const char *path;
         mode_t allowed;
     } logs[] = {
-        {"/var/log/secure", 0600}, {"/var/log/auth.log", 0600},
+        {"/var/log/secure", 0600}, {"/var/log/auth.log", 0640},
         {"/var/log/btmp", 0600}, {"/var/log/faillog", 0600},
         {"/var/log/audit/audit.log", 0600}, {"/var/log/cron", 0600},
         {"/var/log/messages", 0640}, {"/var/log/syslog", 0640},
