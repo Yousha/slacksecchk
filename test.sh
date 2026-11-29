@@ -272,6 +272,21 @@ if [[ $plan_status -gt 2 ]] ||
 fi
 echo "PASS - remediation plan is manual-only and makes no changes"
 
+# New home, scheduler, account, log, and firewall audit registrations.
+audit_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --format=json >"$OUTPUT" 2>&1 || audit_status=$?
+if [[ $audit_status -gt 2 ]] ||
+   ! grep -Fq '"rule_id":"SSC-USER-HOME-SECURITY"' "$OUTPUT" ||
+   ! grep -Fq '"rule_id":"SSC-CRON-AT-PERMISSIONS"' "$OUTPUT" ||
+   ! grep -Fq '"rule_id":"SSC-ACCOUNT-AGING-SHELL-POLICY"' "$OUTPUT" ||
+   ! grep -Fq '"rule_id":"SSC-SENSITIVE-LOG-PERMISSIONS"' "$OUTPUT" ||
+   ! grep -Fq '"rule_id":"SSC-FIREWALL-SERVICE-EXPOSURE"' "$OUTPUT"; then
+    echo "FAIL - new security audit rules are missing from JSON output"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - all five additional security audit rules are registered"
+
 if "$BINARY" --remediation-plan --inventory >"$OUTPUT" 2>&1; then
     echo "FAIL - incompatible remediation-plan inventory options were accepted"
     exit 1
