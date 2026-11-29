@@ -295,7 +295,11 @@ static int write_socket_file(FILE *stream, const char *root, const char *relativ
     if (make_path(path, sizeof(path), root, relative) != 0) return -1;
     FILE *file = fopen(path, "r");
     if (file == NULL) return 0;
-    (void)fgets(line, sizeof(line), file); /* Skip the procfs table header. */
+    if (fgets(line, sizeof(line), file) == NULL) {
+        int failed = ferror(file);
+        if (fclose(file) != 0) failed = 1;
+        return failed ? -1 : 0;
+    } /* Skip the procfs table header. */
     while (*count < INVENTORY_ITEM_MAX && fgets(line, sizeof(line), file) != NULL) {
         char local[64], remote[64], state[8];
         if (sscanf(line, "%*d: %63s %63s %7s", local, remote, state) != 3) continue;

@@ -56,11 +56,15 @@ static size_t audit_rule_override_count = 0;
 static int audit_minimum_severity = 0;
 
 static void audit_copy_field(char *target, size_t target_size, const char *source) {
-    if (target_size == 0)
+    if (target == NULL || target_size == 0)
         return;
     if (source == NULL)
         source = "";
-    (void)snprintf(target, target_size, "%s", source);
+    size_t length = strlen(source);
+    if (length >= target_size)
+        length = target_size - 1;
+    memcpy(target, source, length);
+    target[length] = '\0';
 }
 
 static int audit_status_valid(const char *status) {
@@ -93,7 +97,7 @@ static int audit_severity_rank(const char *severity) {
 }
 
 static int audit_rule_id_valid(const char *rule_id) {
-    if (rule_id == NULL || rule_id[0] == '\\0' ||
+    if (rule_id == NULL || rule_id[0] == '\0' ||
         strlen(rule_id) >= AUDIT_RULE_ID_SIZE)
         return 0;
     for (const unsigned char *p = (const unsigned char *)rule_id; *p; p++) {
@@ -384,31 +388,98 @@ int audit_write_sarif_report(FILE *stream, const char *version) {
     return 0;
 }
 
+typedef struct {
+    const char *rule_id;
+    const char *remediation;
+    const char *reference;
+} audit_rule_guidance_t;
+
+/* Curated guidance is attached only where the recommendation is specific. */
+static const audit_rule_guidance_t audit_rule_guidance[] = {
+    {"SSC-FILE-PERMISSIONS-PASSWD", "Restore root ownership and mode 0644 on /etc/passwd.", "man 5 passwd; man 1 chmod"},
+    {"SSC-FILE-PERMISSIONS-SHADOW", "Restore root ownership and mode 0600 on /etc/shadow.", "man 5 shadow; man 1 chmod"},
+    {"SSC-EMPTY-PASSWORDS", "Set a strong password or lock each affected account; recheck /etc/shadow.", "man 5 shadow; man 1 passwd"},
+    {"SSC-SSH-CONFIG", "Review sshd_config, disable root password login where possible, then validate and reload sshd.", "man 5 sshd_config; man 8 sshd"},
+    {"SSC-SSH-EFFECTIVE-CONFIG", "Correct the reported effective sshd settings, validate with sshd -t, then reload sshd.", "man 5 sshd_config; man 8 sshd"},
+    {"SSC-BOOTLOADER-CONFIG-PERMISSIONS", "Make bootloader configuration files root-owned and readable only by root where supported.", "man 1 chmod; man 8 chown"},
+    {"SSC-FSTAB-SECURE-OPTIONS", "Apply nodev, nosuid, and noexec to applicable temporary mounts, then remount or reboot.", "man 5 fstab; man 8 mount"},
+    {"SSC-IP-FORWARDING", "Set net.ipv4.ip_forward=0 unless this host is intentionally routing traffic.", "man 8 sysctl"},
+    {"SSC-PACKET-REDIRECTION", "Disable send_redirects for all interfaces and the default interface unless explicitly required.", "man 8 sysctl"},
+    {"SSC-SOURCE-ROUTED-PACKETS", "Disable accept_source_route for all interfaces and the default interface.", "man 8 sysctl"},
+    {"SSC-ICMP-REDIRECTS", "Disable accept_redirects for all interfaces and the default interface unless explicitly required.", "man 8 sysctl"},
+    {"SSC-UID0-USERS", "Ensure only the root account has UID 0; remove unintended UID-0 accounts.", "man 5 passwd; man 8 userdel"},
+    {"SSC-SUDO-CONFIG", "Review sudoers and included files, remove unintended privilege grants, and validate with visudo -c.", "man 5 sudoers; man 8 visudo"},
+    {"SSC-WORLD-WRITABLE-FILES", "Remove unnecessary world-write permission and verify ownership and application requirements.", "man 1 chmod; man 1 chown"},
+    {"SSC-UNEXPECTED-WORLD-WRITABLE-DIRS", "Restrict directory write access or apply the sticky bit where shared-write behavior is required.", "man 1 chmod"},
+    {"SSC-SUID-SGID-FILES", "Review each reported setuid/setgid file and remove the special bit when it is not required.", "man 1 chmod"},
+    {"SSC-VAR-LOG-PERMISSIONS", "Restore root ownership and restrictive write permissions on /var/log.", "man 1 chmod; man 1 chown"},
+    {"SSC-UNWANTED-KERNEL-MODULES", "Prevent loading of the reported unnecessary modules using Slackware's module configuration.", "man 5 modprobe.d; man 8 modprobe"}
+};
+
+static const audit_rule_guidance_t *audit_find_rule_guidance(const char *rule_id) {
+    for (size_t i = 0; i < sizeof(audit_rule_guidance) / sizeof(audit_rule_guidance[0]); i++) {
+        if (strcmp(audit_rule_guidance[i].rule_id, rule_id) == 0)
+            return &audit_rule_guidance[i];
+    }
+    return NULL;
+}
+
+static void audit_copy_without_ansi(char *target, size_t target_size, const char *source) {
+    size_t used = 0;
+    for (size_t i = 0; source[i] != '\0' && used + 1 < target_size; ) {
+        if ((unsigned char)source[i] == 0x1b && source[i + 1] == '[') {
+            i += 2;
+            while (source[i] != '\0' &&
+                   !((unsigned char)source[i] >= 0x40 &&
+                     (unsigned char)source[i] <= 0x7e))
+                i++;
+            if (source[i] != '\0')
+                i++;
+            continue;
+        }
+        target[used++] = source[i++];
+    }
+    if (target_size != 0)
+        target[used] = '\0';
+}
+
 /* Compatibility adapter: existing rule output is converted into structured findings. */
 static void audit_record_legacy_output(const char *message) {
     if (message == NULL)
         return;
 
+    char clean[AUDIT_EVIDENCE_SIZE];
+    audit_copy_without_ansi(clean, sizeof(clean), message);
     const char *marker = NULL;
     const char *status = NULL;
     const char *severity = AUDIT_SEVERITY_INFO;
-    if ((marker = strstr(message, "PASSED!")) != NULL) {
+    size_t marker_length = 0;
+    if ((marker = strstr(clean, "PASSED!")) != NULL) {
         status = AUDIT_STATUS_PASS;
-    } else if ((marker = strstr(message, "FAILED!")) != NULL) {
+        marker_length = strlen("PASSED!");
+    } else if ((marker = strstr(clean, "FAILED!")) != NULL) {
         status = AUDIT_STATUS_FAIL;
         severity = AUDIT_SEVERITY_HIGH;
-    } else if ((marker = strstr(message, "Notice:")) != NULL) {
+        marker_length = strlen("FAILED!");
+    } else if ((marker = strstr(clean, "Notice:")) != NULL) {
         status = AUDIT_STATUS_WARN;
         severity = AUDIT_SEVERITY_MEDIUM;
-    } else if ((marker = strstr(message, "Error:")) != NULL) {
+        marker_length = strlen("Notice:");
+    } else if ((marker = strstr(clean, "Error:")) != NULL) {
         status = AUDIT_STATUS_ERROR;
         severity = AUDIT_SEVERITY_MEDIUM;
+        marker_length = strlen("Error:");
+    } else if ((marker = strstr(clean, "NOT APPLICABLE:")) != NULL) {
+        status = AUDIT_STATUS_NOT_APPLICABLE;
+        marker_length = strlen("NOT APPLICABLE:");
+    } else if ((marker = strstr(clean, "Info:")) != NULL) {
+        status = AUDIT_STATUS_INFO;
+        marker_length = strlen("Info:");
     }
     if (status == NULL)
         return;
 
-    while (*marker != '\0' && !isspace((unsigned char)*marker))
-        marker++;
+    marker += marker_length;
     while (*marker == ' ' || *marker == '\t')
         marker++;
 
@@ -429,7 +500,12 @@ static void audit_record_legacy_output(const char *message) {
     audit_copy_field(finding.severity, sizeof(finding.severity), severity);
     audit_copy_field(finding.category, sizeof(finding.category), audit_current_category);
     audit_copy_field(finding.status, sizeof(finding.status), status);
-    audit_copy_field(finding.evidence, sizeof(finding.evidence), message);
+    audit_copy_field(finding.evidence, sizeof(finding.evidence), clean);
+    const audit_rule_guidance_t *guidance = audit_find_rule_guidance(audit_current_rule);
+    if (guidance != NULL) {
+        audit_copy_field(finding.remediation, sizeof(finding.remediation), guidance->remediation);
+        audit_copy_field(finding.references, sizeof(finding.references), guidance->reference);
+    }
     (void)audit_finding_add(&finding);
 }
 
@@ -688,6 +764,53 @@ int audit_config_has_directive(FILE *stream, const char *directive, int require_
                 end++;
         }
         if (*audit_trim(end) != '\0')
+            return 1;
+    }
+    return status == 0 ? 0 : -1;
+}
+
+int audit_pam_has_module(FILE *stream, const char *module) {
+    if (stream == NULL || module == NULL || module[0] == '\0' ||
+        strpbrk(module, " \t\r\n#") != NULL)
+        return -1;
+
+    char line[1024];
+    int status;
+    while ((status = audit_read_config_line(stream, line, sizeof(line))) == 1) {
+        char *active = audit_trim(line);
+        if (!audit_config_line_is_active(active))
+            continue;
+
+        char *comment = strchr(active, '#');
+        if (comment != NULL)
+            *comment = '\0';
+
+        char *cursor = active;
+        while (isspace((unsigned char)*cursor))
+            cursor++;
+        if (*cursor == '\0')
+            continue;
+        while (*cursor != '\0' && !isspace((unsigned char)*cursor))
+            cursor++;
+        while (isspace((unsigned char)*cursor))
+            cursor++;
+        if (*cursor == '[') {
+            char *control_end = strchr(cursor, ']');
+            if (control_end == NULL)
+                return -1;
+            cursor = control_end + 1;
+        } else {
+            while (*cursor != '\0' && !isspace((unsigned char)*cursor))
+                cursor++;
+        }
+        while (isspace((unsigned char)*cursor))
+            cursor++;
+        char *module_path = cursor;
+        while (*cursor != '\0' && !isspace((unsigned char)*cursor))
+            cursor++;
+        size_t module_length = (size_t)(cursor - module_path);
+        if (module_length == strlen(module) &&
+            strncmp(module_path, module, module_length) == 0)
             return 1;
     }
     return status == 0 ? 0 : -1;

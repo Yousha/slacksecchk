@@ -37,6 +37,8 @@ int audit_config_line_is_active(const char *line);
  * Return 1 when found, 0 when absent, and -1 for malformed/overlong input or I/O error.
  */
 int audit_config_has_directive(FILE *stream, const char *directive, int require_value);
+/* Return 1 when a PAM module is the module-path field on an active line, 0 when absent, -1 on incomplete input. */
+int audit_pam_has_module(FILE *stream, const char *module);
 
 /* Return 1 for an exact "ALL: ALL" hosts.deny rule, 0 when absent, -1 on read error. */
 int audit_hosts_deny_all(FILE *stream);
