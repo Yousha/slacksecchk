@@ -154,13 +154,17 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
     long inactive = 0, account_expire = 0;
     int result;
     result = parse_shadow_number(fields[2], &last_change);
-    if (result <= 0) return 0;
+    if (result < 0) return -1;
+    if (result == 0) return 0;
     result = parse_shadow_number(fields[3], &account_min);
-    if (result <= 0) return 0;
+    if (result < 0) return -1;
+    if (result == 0) return 0;
     result = parse_shadow_number(fields[4], &account_max);
-    if (result <= 0) return 0;
+    if (result < 0) return -1;
+    if (result == 0) return 0;
     result = parse_shadow_number(fields[5], &account_warn);
-    if (result <= 0) return 0;
+    if (result < 0) return -1;
+    if (result == 0) return 0;
 
     if (account_max == 0 || account_max > (long)max_days ||
         account_min < (long)min_days || account_min > account_max ||
@@ -169,7 +173,9 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
 
     if (fields[6][0] != '\0') {
         result = parse_shadow_number(fields[6], &inactive);
-        if (result <= 0 || inactive > 90)
+        if (result < 0)
+            return -1;
+        if (result == 0 || inactive > 90)
             return 0;
     }
     if (last_change > 0 && today > last_change + account_max + inactive)
