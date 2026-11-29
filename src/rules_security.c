@@ -146,7 +146,7 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
     long inactive = 0, account_expire = 0;
     int result;
     result = parse_shadow_number(fields[2], &last_change);
-    if (result < 0) return -1;
+    if (result <= 0) return 0;
     result = parse_shadow_number(fields[3], &account_min);
     if (result <= 0) return 0;
     result = parse_shadow_number(fields[4], &account_max);
@@ -155,7 +155,8 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
     if (result <= 0) return 0;
 
     if (account_max == 0 || account_max > (long)max_days ||
-        account_min < (long)min_days || account_warn < (long)warn_days)
+        account_min < (long)min_days || account_min > account_max ||
+        account_warn < (long)warn_days || account_warn > account_max)
         return 0;
 
     if (fields[6][0] != '\0') {
@@ -606,7 +607,8 @@ void check_account_aging_shell_policy(void)
     int min_result = read_policy_value("/etc/login.defs", "PASS_MIN_DAYS", &min_days);
     int warn_result = read_policy_value("/etc/login.defs", "PASS_WARN_AGE", &warn_days);
     if (max_result != 1 || min_result != 1 || warn_result != 1 ||
-        max_days <= 0 || max_days > 365 || warn_days < 7) {
+        max_days <= 0 || max_days > 365 || min_days > max_days ||
+        warn_days < 7 || warn_days > max_days) {
         printf(COLOR_RED "  FAILED! login.defs must define PASS_MAX_DAYS (1-365), PASS_MIN_DAYS, and PASS_WARN_AGE (at least 7).\n" COLOR_RESET);
     } else {
         printf(COLOR_GREEN "  PASSED! login.defs password-aging defaults are present.\n" COLOR_RESET);
@@ -726,7 +728,7 @@ void check_sensitive_log_permissions(void)
         {"/var/log/audit/audit.log", 0600}, {"/var/log/cron", 0600},
         {"/var/log/messages", 0640}, {"/var/log/syslog", 0640},
         {"/var/log/maillog", 0640}, {"/var/log/boot.log", 0640},
-        {"/var/log/wtmp", 0664}, {"/var/log/lastlog", 0644},
+        {"/var/log/wtmp", 0664}, {"/var/log/lastlog", 0664},
         {NULL, 0}
     };
     printf("\n[Slackware] Checking authentication, system, and audit log permissions...\n");
