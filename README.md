@@ -4,8 +4,6 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 
 [![Build and Test](https://github.com/Yousha/slacksecchk/actions/workflows/action.yml/badge.svg?branch=main)](https://github.com/Yousha/slacksecchk/actions/workflows/action.yml) [![Dependabot Updates](https://github.com/Yousha/slacksecchk/actions/workflows/dependabot/dependabot-updates/badge.svg?branch=main)](https://github.com/Yousha/slacksecchk/actions/workflows/dependabot/dependabot-updates) [![CodeQL](https://github.com/Yousha/slacksecchk/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/Yousha/slacksecchk/actions/workflows/github-code-scanning/codeql)
 
-> **Scope:** This project is an audit helper, not a complete CIS benchmark or NSA/DISA STIG compliance scanner. Its checks are selective and may require review for the target Slackware release and local system policy. A passing result does not certify compliance.
-
 ## Features
 
 - Checks permissions on selected system files and directories.
@@ -20,9 +18,9 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 
 ## Requirements
 
-- Slackware Linux (the security checks are intended for Slackware; CI validates x86_64 builds and tests on Slackware 14.2 and 15.0, plus x86 builds and tests on Ubuntu).
+- Slackware Linux
 - GCC and GNU Make to build from source.
-- Root privileges are recommended when running the audit so checks can read protected system files and inspect system state.
+- Root privileges
 
 ## Screenshots
 
@@ -66,12 +64,6 @@ Useful Make targets:
 | `sudo make install` | Install to `/usr/local/bin/slacksecchk` (requires root privileges). |
 | `sudo make uninstall` | Remove the installed executable (requires root privileges). |
 
-## Versioning and releases
-
-`VERSION.txt` is the single source of truth for the application version. The format is `MAJOR.MINOR.PATCH.BUILD` (four numeric components), for example `1.1.0.0`. The Makefile validates this value and supplies it to the application at compile time. The `--version` output and structured report metadata use the same value.
-
-The current development version is `1.1.0.0`; it remains unreleased until a matching Git tag and GitHub release are published. Release tags must exactly match `VERSION.txt`. Use an ISO 8601 date (`YYYY-MM-DD`) in the changelog heading and release title: `slacksecchk VERSION - YYYY-MM-DD`.
-
 ## Command-line options
 
 | Option | Description |
@@ -97,10 +89,6 @@ Use \`--format=json\` to emit a single JSON summary document instead of terminal
 sudo slacksecchk --format=json
 \`\`\`
 
-The schema-v2 document includes `schema_version`, `tool`, `version`, overall `status`, summary counters (`passed`, `failed`, `unverified`), and a `findings` array. Each finding contains `rule_id`, `title`, `description`, `severity`, `category`, `status`, `evidence`, `remediation`, and `references`. Rule IDs are stable identifiers assigned by the audit entry point. Existing rule output is adapted into this model; ANSI terminal escapes are removed from machine-readable evidence. Curated remediation guidance and manual references are attached to selected high-impact rules; fields remain empty when rule-specific guidance has not been reviewed. Findings distinguish `PASS`, `FAIL`, `WARN`, `ERROR`, `INFO`, and `NOT_APPLICABLE`; unavailable or incomplete checks remain unverified rather than being reported as confirmed failures. Status values are `PASS`, `FAIL`, `WARN`, `INFO`, `NOT_APPLICABLE`, and `ERROR`. In JSON mode, exit codes are `0` when no failed or unverified findings exist, `1` when at least one finding failed, and `2` when findings are unverified but none failed. Invalid command-line options also return `2` and write the error to stderr.
-
-SARIF mode emits a SARIF 2.1.0 document with a deduplicated tool rule catalog and reportable findings. `FAIL`, `WARN`, `ERROR`, and `INFO` statuses are emitted as SARIF results; `PASS` and `NOT_APPLICABLE` are retained in the JSON report but omitted from SARIF results. Severity maps to SARIF levels (`HIGH`/`CRITICAL` → `error`, `MEDIUM`/`LOW` → `warning`, `INFO` → `note`). The SARIF run properties include the same audit summary counters. Both machine-readable formats use the same structured finding store and automation exit-code policy.
-
 ## Remediation plans
 
 Generate a manual remediation plan from failed findings that have curated, rule-specific guidance:
@@ -108,8 +96,6 @@ Generate a manual remediation plan from failed findings that have curated, rule-
 ```bash
 sudo slacksecchk --remediation-plan
 ```
-
-The JSON output contains finding evidence, the recommended action, references, and an explicit `manual-review-required` execution status. The plan is informational: `changes_applied` and every item's `applied` field are always `false`. No commands are executed to remediate findings, and no system files, permissions, services, or settings are modified. Findings without reviewed remediation guidance are omitted rather than given generic instructions. Warning and unverified findings are not presented as confirmed fixes. The option cannot be combined with `--inventory`.
 
 ## System inventory
 
@@ -124,8 +110,6 @@ Combine inventory with the normal structured audit report:
 ```bash
 sudo slacksecchk --format=json --inventory
 ```
-
-The inventory JSON includes the OS release, kernel, architecture, hostname, uptime, CPU model and logical processor count, memory totals, Slackware package records, executable `/etc/rc.d` service scripts, account and group names with numeric IDs and login shells, mounted filesystems, network interface addresses and flags, and TCP listening/UDP socket endpoints (ports and kernel address fields). Password hashes, credential fields, home-directory contents, process command lines, and environment variables are not collected. Collection is bounded to 256 accepted entries per list. Directory, mount, socket, and interface enumeration is capped at 4,096 examined entries per source. Text-source parsing examines at most 4,096 records per file. Records are read completely with a 1,023-byte payload limit; oversized or binary records are drained and skipped, including when a valid record follows them. The final record may end at EOF without a newline. Missing or unreadable inventory sources produce empty lists or zero/empty metadata rather than aborting the audit. Inventory is informational and is not itself a security verdict. SARIF output cannot include inventory; use JSON for combined reports.
 
 ## Usage
 
@@ -147,12 +131,6 @@ The program prints the result of each configured check. Output labels have the f
 - **FAILED**: The check reported a condition that needs review.
 - **Notice/Error**: The check could not fully verify the condition or the required configuration was unavailable.
 
-These labels describe the current implementation; they should not be interpreted as proof of overall system security or benchmark compliance.
-
-## Checksums
-
-The checksum manifest is generated from the current working tree. After running `make checksums`, verify it from the repository root with:
-
 ```bash
 sha256sum -c Checksums.sha256
 ```
@@ -166,14 +144,6 @@ Build and run the smoke tests with:
 ```bash
 make test
 ```
-
-The source is organized by audit domain: classic CIS/DISA/NSA checks remain in `rules.c`, while Slackware-specific checks are separated into focused `rules_*.c` modules. Shared parsing helpers live in `audit_utils.c`.
-
-The fixture-based unit suite covers SSH host-key metadata policy (root ownership, regular-file requirement, owner-read access, and group/other permission rejection), structured finding validation, stable rule IDs, status counters, legacy result classification, ANSI-free evidence, curated remediation/reference metadata, active PAM module-path parsing, comment and near-match rejection, JSON and SARIF serialization, executable-file detection, exact mount-option matching, strict integer parsing, shadow password-field parsing, exact kernel-module matching, bounded configuration-line reading, exact bootloader directives, `hosts.deny` parsing, and shell-free process execution, plus exact key/value matching for generated configuration output. Process tests use real binaries and verify exit statuses, missing commands, literal shell metacharacters, output truncation, and timeout termination. Timeout tests use real sleeping processes and verify the timeout result for both execution and capture APIs. Configuration-value tests cover case-insensitive keys, whitespace, exact values, missing keys, and duplicate-key ambiguity. Tests follow Arrange-Act-Assert structure and use no mocks or external services. Overlong configuration records and command output are not treated as complete results. The smoke test sets `SLACKSECCHK_TEST_MODE=1` so recursive filesystem scans are skipped on the CI host.
-
-## CI
-
-GitHub Actions runs on pushes and pull requests targeting `main`. It lints the workflow, performs clean x86_64 builds and the complete test suite in Slackware 14.2 and 15.0 containers, and performs a clean x86 build and test run on Ubuntu with GCC multilib. Each job verifies that the executable reports the version from `VERSION.txt`; the Ubuntu runner checks the resulting ELF class and machine with its native `readelf`. The Slackware containers install GCC, GNU Make, binutils, Guile, Boehm GC, libffi, libmpc, GMP, MPFR, ISL, zlib, libunistring, glibc development headers, kernel headers to satisfy the compiler and GNU Make runtime dependencies on these Slackware releases.
 
 The security checks are Slackware-specific. The Ubuntu job validates the x86 build output and test execution; it does not imply that the audit rules support Ubuntu or other GNU/Linux distributions.
 
