@@ -94,7 +94,7 @@ if [[ $json_status -gt 2 ]]; then
 fi
 if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
    [[ $(head -c 1 "$OUTPUT") != "{" ]] ||
-   [[ $(tail -n 1 "$OUTPUT" | tr -d '\n' | tail -c 1) != "}" ]] ||
+   ! grep -Eq '\\}$' "$OUTPUT" ||
    ! grep -Fq '"schema_version":2' "$OUTPUT" ||
    ! grep -Fq '"tool":"slacksecchk"' "$OUTPUT" ||
    ! grep -Fq '"summary":' "$OUTPUT" ||
@@ -106,10 +106,10 @@ if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
    ! grep -Fq '"evidence":' "$OUTPUT" ||
    grep -Fq '"inventory":' "$OUTPUT"; then
     echo "FAIL - JSON output is not a single valid-shaped summary document"
-    printf '  diagnostics: lines=%s first=%q last=%q inventory_key=%s\\n' \
-        "$(wc -l < "$OUTPUT")" \
-        "$(head -c 1 "$OUTPUT")" \
-        "$(tail -c 1 "$OUTPUT")" \
+    printf '  diagnostics: lines=%s first=%q ends_with_brace=%s inventory_key=%s\\n' \\
+        "$(wc -l < "$OUTPUT")" \\
+        "$(head -c 1 "$OUTPUT")" \\
+        "$(if grep -Eq '\\}$' "$OUTPUT"; then echo yes; else echo no; fi)" \\
         "$(if grep -Fq '"inventory":' "$OUTPUT"; then echo present; else echo absent; fi)"
     cat "$OUTPUT"
     exit 1
