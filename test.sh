@@ -106,7 +106,7 @@ if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
    ! grep -Fq '"evidence":' "$OUTPUT" ||
    grep -Fq '"inventory":' "$OUTPUT"; then
     echo "FAIL - JSON output is not a single valid-shaped summary document"
-    printf '  diagnostics: lines=%s first=%q ends_with_brace=%s inventory_key=%s\\n' \\
+    printf '  diagnostics: lines=%s first=%q ends_with_brace=%s inventory_key=%s\n' \\
         "$(wc -l < "$OUTPUT")" \\
         "$(head -c 1 "$OUTPUT")" \\
         "$(if grep -Eq '\\}$' "$OUTPUT"; then echo yes; else echo no; fi)" \\
