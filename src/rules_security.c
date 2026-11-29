@@ -497,6 +497,9 @@ static int read_policy_value(const char *path, const char *key, int *value)
         while (isspace((unsigned char)*p)) p++;
         if (*p == '#' || *p == '\0')
             continue;
+        char *comment = strchr(p, '#');
+        if (comment != NULL)
+            *comment = '\0';
         size_t key_length = strlen(key);
         if (strncmp(p, key, key_length) != 0 ||
             !isspace((unsigned char)p[key_length]))
