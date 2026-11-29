@@ -1,4 +1,8 @@
 slacksecchk 1.1.0.0 - 2026-11-29
+* Bound inventory directory enumeration to prevent excessive work on unusually large or hostile directories.
+* Reject and drain overlong inventory records instead of parsing truncated fragments from procfs and account files.
+* Add regression coverage for overlong account records and valid records following them.
+slacksecchk 1.1.0.0 - 2026-11-29
 * Add --remediation-plan to generate a manual-only JSON remediation plan from failed findings with curated guidance.
 * Include evidence, severity, reviewed action, and references while explicitly marking every plan item as unapplied.
 * Never execute remediation commands or modify system configuration; omit findings without reviewed guidance.
