@@ -4,6 +4,7 @@ slacksecchk 1.1.0.0 - 2026-11-29
 * Add regression coverage for overlong account records and valid records following them.
 * Read complete records without fixed-buffer truncation, reject binary and oversized records, and accept a final record ending at EOF.
 * Bound mount, socket, interface, and text-record scanning; validate mount fields and numeric conversions.
+* Preserve empty colon-delimited account fields and reject malformed records with shifted fields.
 * Add regressions for exact-limit records, CRLF, malformed mount numbers, and overlong socket rows.
 * Consolidate duplicate 1.1.0.0 release headings by date.
 * Add --remediation-plan to generate a manual-only JSON remediation plan from failed findings with curated guidance.
