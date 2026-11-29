@@ -23,10 +23,8 @@
 #define printf audit_printf
 
 #define RUN_RULE(rule_id, category, check_call) do { \
-   if (audit_rule_is_enabled(rule_id)) { \
-      audit_set_current_rule(rule_id, category); \
-      check_call; \
-   } \
+   audit_set_current_rule(rule_id, category); \
+   check_call; \
 } while (0)
 
 #ifndef SLACKSECCHK_VERSION
@@ -48,10 +46,7 @@ static void print_usage(FILE *stream) {
       "      --inventory      Emit system inventory only (JSON).\n"
       "                       Combine with --format=json to include inventory in an audit report.\n"
       "      --remediation-plan Emit manual remediation recommendations (dry-run JSON).\n"
-      "      --config=FILE    Load rule settings from FILE.\n"
-      "      --enable-rule=ID Enable one audit rule.\n"
-      "      --disable-rule=ID Disable one audit rule.\n"
-      "      --min-severity=LEVEL Filter findings below INFO, LOW, MEDIUM, HIGH, or CRITICAL.\n");
+      "      --remediation-plan Emit manual remediation recommendations (dry-run JSON).\n");
 }
 
 /**
@@ -66,11 +61,6 @@ int main(int argc, char *argv[]) {
    int output_format = 0; /* 0=text, 1=JSON, 2=SARIF */
    int inventory_requested = 0;
    int remediation_plan_requested = 0;
-   const char *config_path = NULL;
-   const char *minimum_severity = NULL;
-   const char *override_ids[AUDIT_RULE_OVERRIDE_MAX];
-   int override_enabled[AUDIT_RULE_OVERRIDE_MAX];
-   size_t override_count = 0;
 
    for (int i = 1; i < argc; i++) {
       if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
@@ -93,20 +83,6 @@ int main(int argc, char *argv[]) {
          remediation_plan_requested = 1;
       } else if (strcmp(argv[i], "--inventory") == 0) {
          inventory_requested = 1;
-      } else if (strncmp(argv[i], "--config=", 9) == 0 && argv[i][9] != '\0') {
-         config_path = argv[i] + 9;
-      } else if ((strncmp(argv[i], "--enable-rule=", 14) == 0 && argv[i][14] != '\0') ||
-                 (strncmp(argv[i], "--disable-rule=", 15) == 0 && argv[i][15] != '\0')) {
-         int enabled = strncmp(argv[i], "--enable-rule=", 14) == 0;
-         const char *rule_id = argv[i] + (enabled ? 14 : 15);
-         if (override_count >= AUDIT_RULE_OVERRIDE_MAX) {
-            fprintf(stderr, "slacksecchk: too many rule overrides\n");
-            return 2;
-         }
-         override_ids[override_count] = rule_id;
-         override_enabled[override_count++] = enabled;
-      } else if (strncmp(argv[i], "--min-severity=", 15) == 0 && argv[i][15] != '\0') {
-         minimum_severity = argv[i] + 15;
       } else {
          fprintf(stderr, "slacksecchk: unknown option: %s\n", argv[i]);
          print_usage(stderr);
@@ -138,25 +114,6 @@ int main(int argc, char *argv[]) {
       return audit_write_inventory_document(stdout, SLACKSECCHK_VERSION, "/") == 0 ? 0 : 2;
    }
    audit_reset_summary();
-   if (config_path != NULL) {
-      FILE *config = fopen(config_path, "r");
-      if (config == NULL || audit_rule_load_config(config) != 0) {
-         fprintf(stderr, "slacksecchk: cannot read valid rule configuration: %s\n", config_path);
-         if (config != NULL) fclose(config);
-         return 2;
-      }
-      fclose(config);
-   }
-   for (size_t i = 0; i < override_count; i++) {
-      if (audit_rule_set_enabled(override_ids[i], override_enabled[i]) != 0) {
-         fprintf(stderr, "slacksecchk: invalid rule ID: %s\n", override_ids[i]);
-         return 2;
-      }
-   }
-   if (minimum_severity != NULL && audit_rule_set_minimum_severity(minimum_severity) != 0) {
-      fprintf(stderr, "slacksecchk: invalid minimum severity: %s\n", minimum_severity);
-      return 2;
-   }
    audit_set_json_output(output_format != 0 || remediation_plan_requested);
    audit_set_inventory_output(inventory_requested);
    audit_set_color_mode(color_mode);
