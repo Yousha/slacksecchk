@@ -729,6 +729,15 @@ void check_account_aging_shell_policy(void)
             issues++;
         } else if (shell_result < 0) {
             incomplete++;
+        } else if (access(shell, X_OK) != 0) {
+            if (errno == ENOENT || errno == ENOTDIR) {
+                printf(COLOR_RED "  FAILED! %s login shell %s is missing or not executable.\n" COLOR_RESET, fields[0], shell);
+                issues++;
+            } else {
+                printf(COLOR_YELLOW "  Notice: cannot verify executable login shell %s for %s (errno %d).\n" COLOR_RESET,
+                       shell, fields[0], errno);
+                incomplete++;
+            }
         }
         if (strcmp(shell, "/bin/false") == 0 ||
             strcmp(shell, "/sbin/nologin") == 0 ||
