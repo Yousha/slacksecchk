@@ -191,7 +191,7 @@ The fixture-based unit suite covers SSH host-key metadata policy (root ownership
 
 ## CI
 
-GitHub Actions runs on pushes and pull requests targeting `main`. It lints the workflow, performs clean x86_64 builds and the complete test suite in Slackware 14.2 and 15.0 containers, and performs a clean x86 build and test run on Ubuntu with GCC multilib. Each job verifies that the executable reports the version from `VERSION.txt` and that its ELF class and machine match the selected architecture. The Slackware containers install GCC, GNU Make, binutils, Guile, Boehm GC, libffi, and MPC, which are runtime dependencies of GNU Make on these Slackware releases.
+GitHub Actions runs on pushes and pull requests targeting `main`. It lints the workflow, performs clean x86_64 builds and the complete test suite in Slackware 14.2 and 15.0 containers, and performs a clean x86 build and test run on Ubuntu with GCC multilib. Each job verifies that the executable reports the version from `VERSION.txt` and that its ELF class and machine match the selected architecture. The Slackware containers install GCC, GNU Make, binutils, Guile, Boehm GC, libffi, MPC, GMP, MPFR, ISL, zlib, and libunistring to satisfy the compiler and GNU Make runtime dependencies on these Slackware releases.
 
 The security checks are Slackware-specific. The Ubuntu job validates the x86 build output and test execution; it does not imply that the audit rules support Ubuntu or other GNU/Linux distributions.
 
