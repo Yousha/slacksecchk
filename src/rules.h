@@ -96,4 +96,7 @@ void check_compiler_toolchains();
 void check_issue_files();
 void check_legacy_trust_files();
 
+/* Phase 16: SSH host private-key file security. */
+void check_ssh_host_key_permissions(void);
+
 #endif // RULES_H
