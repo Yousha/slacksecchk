@@ -45,7 +45,6 @@ static void print_usage(FILE *stream) {
       "      --format=sarif   Emit a SARIF 2.1.0 report.\n"
       "      --inventory      Emit system inventory only (JSON).\n"
       "                       Combine with --format=json to include inventory in an audit report.\n"
-      "      --remediation-plan Emit manual remediation recommendations (dry-run JSON).\n"
       "      --remediation-plan Emit manual remediation recommendations (dry-run JSON).\n");
 }
 
