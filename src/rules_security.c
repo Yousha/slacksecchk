@@ -162,9 +162,9 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
         result = parse_shadow_number(fields[6], &inactive);
         if (result <= 0 || inactive > 90)
             return 0;
-        if (last_change > 0 && today > last_change + account_max + inactive)
-            return 0;
     }
+    if (last_change > 0 && today > last_change + account_max + inactive)
+        return 0;
     if (fields[7][0] != '\0') {
         result = parse_shadow_number(fields[7], &account_expire);
         if (result <= 0)
@@ -634,15 +634,28 @@ void check_account_aging_shell_policy(void)
         }
         char copy[sizeof(line)];
         memcpy(copy, line, strlen(line) + 1);
+        char *newline = strchr(copy, '\n');
+        if (newline != NULL)
+            *newline = '\0';
         char *fields[7];
-        size_t count = 0;
-        char *save = NULL;
-        for (char *field = strtok_r(copy, ":\n", &save);
-             field != NULL && count < 7;
-             field = strtok_r(NULL, ":\n", &save))
-            fields[count++] = field;
-        if (count < 7)
+        char *field = copy;
+        int malformed = 0;
+        for (size_t index = 0; index < 7; index++) {
+            fields[index] = field;
+            if (index < 6) {
+                char *separator = strchr(field, ':');
+                if (separator == NULL) {
+                    malformed = 1;
+                    break;
+                }
+                *separator = '\0';
+                field = separator + 1;
+            }
+        }
+        if (malformed) {
+            incomplete++;
             continue;
+        }
         char *end = NULL;
         errno = 0;
         unsigned long uid_value = strtoul(fields[2], &end, 10);
