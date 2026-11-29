@@ -68,7 +68,7 @@ jobs:
           EXPECTED_ELF_CLASS: ${{ matrix.elf_class }}
           EXPECTED_ELF_MACHINE: ${{ matrix.elf_machine }}
         run: |
-          docker run --rm \
+          docker run --rm --network host \
             --platform "linux/${CONTAINER_PLATFORM}" \
             -e BUILD_ARCH="${BUILD_ARCH}" \
             -e EXPECTED_ELF_CLASS="${EXPECTED_ELF_CLASS}" \
