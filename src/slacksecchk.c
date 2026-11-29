@@ -220,6 +220,7 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-SHELLS-FILE", "accounts", check_shells_file());
    RUN_RULE("SSC-SUDO-CONFIG", "accounts", check_sudo_config());
    RUN_RULE("SSC-SSH-EFFECTIVE-CONFIG", "accounts", check_ssh_effective_config());
+   RUN_RULE("SSC-SSH-HOST-KEY-PERMISSIONS", "accounts", check_ssh_host_key_permissions());
    /* 6. Filesystem & mounts */
    RUN_RULE("SSC-FSTAB-SECURE-OPTIONS", "filesystem", check_fstab_secure_options());
    RUN_RULE("SSC-TMP-SEPARATION", "filesystem", check_tmp_separation());
