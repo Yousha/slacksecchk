@@ -424,6 +424,40 @@ static const audit_rule_guidance_t *audit_find_rule_guidance(const char *rule_id
     return NULL;
 }
 
+
+/* Emit recommendations only; this function never modifies system state. */
+int audit_write_remediation_plan(FILE *stream, const char *version) {
+    if (stream == NULL || version == NULL)
+        return -1;
+    if (fputs("{\"schema_version\":1,\"tool\":\"slacksecchk\",\"version\":", stream) == EOF ||
+        audit_json_write_string(stream, version) != 0 ||
+        fputs(",\"mode\":\"manual-dry-run\",\"changes_applied\":false,\"items\":[", stream) == EOF)
+        return -1;
+    int first = 1;
+    for (size_t i = 0; i < audit_findings_count; i++) {
+        const audit_finding_t *finding = &audit_findings[i];
+        if (strcmp(finding->status, AUDIT_STATUS_FAIL) != 0 || finding->remediation[0] == '\0')
+            continue;
+        if ((!first && fputc(',', stream) == EOF) ||
+            fputs("{\"rule_id\":", stream) == EOF ||
+            audit_json_write_string(stream, finding->rule_id) != 0 ||
+            fputs(",\"title\":", stream) == EOF ||
+            audit_json_write_string(stream, finding->title) != 0 ||
+            fputs(",\"severity\":", stream) == EOF ||
+            audit_json_write_string(stream, finding->severity) != 0 ||
+            fputs(",\"evidence\":", stream) == EOF ||
+            audit_json_write_string(stream, finding->evidence) != 0 ||
+            fputs(",\"recommended_action\":", stream) == EOF ||
+            audit_json_write_string(stream, finding->remediation) != 0 ||
+            fputs(",\"references\":", stream) == EOF ||
+            audit_json_write_string(stream, finding->references) != 0 ||
+            fputs(",\"execution\":\"manual-review-required\",\"applied\":false}", stream) == EOF)
+            return -1;
+        first = 0;
+    }
+    return fputs("]}\n", stream) == EOF ? -1 : 0;
+}
+
 static void audit_copy_without_ansi(char *target, size_t target_size, const char *source) {
     size_t used = 0;
     for (size_t i = 0; source[i] != '\0' && used + 1 < target_size; ) {
