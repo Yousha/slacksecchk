@@ -111,6 +111,9 @@ static void test_shadow_aging_policy(void)
     ASSERT_TRUE(audit_shadow_aging_secure(valid, 90, 2, 7, 20050) == 0);
     ASSERT_TRUE(audit_shadow_aging_secure(valid, 90, 1, 8, 20050) == 0);
     ASSERT_TRUE(audit_shadow_aging_secure(valid, 90, 1, 7, 20121) == 0);
+    ASSERT_TRUE(audit_shadow_aging_secure("alice:$6$hash:20000:1:-1:7:30::", 90, 1, 7, 20050) == 0);
+    ASSERT_TRUE(audit_shadow_aging_secure("alice:$6$hash:20000:1:90:7:-1::", 90, 1, 7, 20050) == 0);
+    ASSERT_TRUE(audit_shadow_aging_secure("alice:$6$hash:20000:1:90:7:30:-1:", 90, 1, 7, 20050) == 0);
     ASSERT_TRUE(audit_shadow_aging_secure("alice:$6$hash:20000:1:90:7", 90, 1, 7, 20050) == -1);
     ASSERT_TRUE(audit_shadow_aging_secure(NULL, 90, 1, 7, 20050) == -1);
 }
