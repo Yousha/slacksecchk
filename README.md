@@ -15,6 +15,7 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 - Reviews effective OpenSSH daemon settings, SSH host private-key ownership and permissions, and additional kernel attack-surface sysctls when exposed by the running kernel.
 - Bounds external audit commands with a 30-second default timeout and terminates their process groups when they exceed it.
 - Assigns stable rule IDs and records structured findings with status, severity, category, evidence, remediation, and reference fields.
+- Audits user home and SSH directory permissions, legacy trust files, cron/at spool permissions, account aging and login shells, sensitive log ownership and modes, and firewall input policy against listening services.
 
 ## Requirements
 
@@ -97,6 +98,20 @@ Generate a manual remediation plan from failed findings that have curated, rule-
 sudo slacksecchk --remediation-plan
 ```
 
+## Additional security audits
+
+The audit includes these checks in the normal run and in JSON/SARIF findings:
+
+| Audit | Coverage |
+| --- | --- |
+| User home security | Home ownership and modes, `.ssh` directory and file permissions, and `.rhosts`, `.netrc`, and `.forward` trust files. |
+| Cron and `at` permissions | Scheduler directories, cron/at spool files, and root-owned allow/deny controls. |
+| Account aging and shell policy | `login.defs` defaults, per-account shadow aging and expiry, allowed login shells, and additional UID 0 accounts. |
+| Sensitive log permissions | Ownership and permission limits for authentication, system, login, cron, and audit logs. |
+| Firewall service exposure | Listening TCP/UDP sockets and default input policy in nftables or both IPv4 and IPv6 iptables rulesets. |
+
+The firewall check requires a verifiable default DROP/REJECT input policy before reporting listeners as protected. If the socket inventory or firewall rules cannot be read, the result is reported as unverified rather than passed. Missing optional files and scheduler paths are treated as not installed; access and parsing errors remain unverified.
+
 ## System inventory
 
 Collect a standalone system snapshot without running security checks:
@@ -125,7 +140,7 @@ Or, after installation:
 sudo slacksecchk
 ```
 
-The program prints the result of each configured check. Output labels have the following meaning:
+The program prints the result of each registered check. Output labels have the following meaning:
 
 - **PASSED**: The check's configured condition was met.
 - **FAILED**: The check reported a condition that needs review.
