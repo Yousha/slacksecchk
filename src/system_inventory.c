@@ -189,6 +189,7 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
     if (file == NULL) return fputs("[]", stream) == EOF ? -1 : 0;
     if (fputc('[', stream) == EOF) { fclose(file); return -1; }
     size_t count = 0;
+    int first = 1;
     int line_status;
     int failed = 0;
     while (count < INVENTORY_ITEM_MAX &&
