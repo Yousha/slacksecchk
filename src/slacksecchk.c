@@ -46,6 +46,7 @@ static void print_usage(FILE *stream) {
       "      --format=sarif   Emit a SARIF 2.1.0 report.\n"
       "      --inventory      Emit system inventory only (JSON).\n"
       "                       Combine with --format=json to include inventory in an audit report.\n"
+      "      --remediation-plan Emit manual remediation recommendations (dry-run JSON).\n"
       "      --config=FILE    Load rule settings from FILE.\n"
       "      --enable-rule=ID Enable one audit rule.\n"
       "      --disable-rule=ID Disable one audit rule.\n"
@@ -63,6 +64,7 @@ int main(int argc, char *argv[]) {
    int color_mode = AUDIT_COLOR_AUTO;
    int output_format = 0; /* 0=text, 1=JSON, 2=SARIF */
    int inventory_requested = 0;
+   int remediation_plan_requested = 0;
    const char *config_path = NULL;
    const char *minimum_severity = NULL;
    const char *override_ids[AUDIT_RULE_OVERRIDE_MAX];
@@ -86,6 +88,8 @@ int main(int argc, char *argv[]) {
          output_format = 2;
       } else if (strcmp(argv[i], "--format=text") == 0) {
          output_format = 0;
+      } else if (strcmp(argv[i], "--remediation-plan") == 0) {
+         remediation_plan_requested = 1;
       } else if (strcmp(argv[i], "--inventory") == 0) {
          inventory_requested = 1;
       } else if (strncmp(argv[i], "--config=", 9) == 0 && argv[i][9] != '\0') {
@@ -117,6 +121,14 @@ int main(int argc, char *argv[]) {
       printf("slacksecchk %s\n", SLACKSECCHK_VERSION);
       return 0;
    }
+   if (remediation_plan_requested && output_format == 2) {
+      fprintf(stderr, "slacksecchk: --remediation-plan cannot be combined with --format=sarif\\n");
+      return 2;
+   }
+   if (remediation_plan_requested && inventory_requested) {
+      fprintf(stderr, "slacksecchk: --remediation-plan cannot be combined with --inventory\\n");
+      return 2;
+   }
    if (inventory_requested && output_format == 2) {
       fprintf(stderr, "slacksecchk: --inventory cannot be combined with --format=sarif\n");
       return 2;
@@ -144,7 +156,7 @@ int main(int argc, char *argv[]) {
       fprintf(stderr, "slacksecchk: invalid minimum severity: %s\n", minimum_severity);
       return 2;
    }
-   audit_set_json_output(output_format != 0);
+   audit_set_json_output(output_format != 0 || remediation_plan_requested);
    audit_set_inventory_output(inventory_requested);
    audit_set_color_mode(color_mode);
    printf("\n");
@@ -238,6 +250,11 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-COMPILER-TOOLCHAINS", "system", check_compiler_toolchains());
    RUN_RULE("SSC-ISSUE-FILES", "system", check_issue_files());
    RUN_RULE("SSC-LEGACY-TRUST-FILES", "system", check_legacy_trust_files());
+   if (remediation_plan_requested) {
+      if (audit_write_remediation_plan(stdout, SLACKSECCHK_VERSION) != 0)
+         return 2;
+      return audit_summary_exit_code();
+   }
    if (output_format == 1) {
       if (audit_write_json_summary(stdout, SLACKSECCHK_VERSION) != 0)
          return 2;

@@ -70,6 +70,7 @@ Useful Make targets:
 | `--format=json` | Emit a JSON report with summary counters and structured findings. |
 | `--format=sarif` | Emit a SARIF 2.1.0 report for code-scanning and CI integrations. |
 | `--inventory` | Emit a standalone JSON system inventory without running audit rules. Combine with `--format=json` to include inventory in an audit report. |
+| `--remediation-plan` | Emit a JSON dry-run plan containing reviewed recommendations for failed findings. It never changes system files or service state. |
 | `--config=FILE` | Load rule settings from a configuration file. |
 | `--enable-rule=ID`, `--disable-rule=ID` | Enable or disable an individual rule. |
 | `--min-severity=LEVEL` | Include structured findings at or above INFO, LOW, MEDIUM, HIGH, or CRITICAL. |
@@ -102,6 +103,16 @@ minimum_severity = MEDIUM
 ```
 
 Supported keys are `enable_rule`, `disable_rule`, and `minimum_severity`. Rule IDs are case-sensitive. Unknown keys, malformed lines, invalid IDs, unsupported severity values, unreadable files, and overlong lines cause the audit to stop with exit code `2`. See `slacksecchk.conf.example` for a complete starter file.
+
+## Remediation plans
+
+Generate a manual remediation plan from failed findings that have curated, rule-specific guidance:
+
+```bash
+sudo slacksecchk --remediation-plan
+```
+
+The JSON output contains finding evidence, the recommended action, references, and an explicit `manual-review-required` execution status. The plan is informational: `changes_applied` and every item's `applied` field are always `false`. No commands are executed to remediate findings, and no system files, permissions, services, or settings are modified. Findings without reviewed remediation guidance are omitted rather than given generic instructions. Warning and unverified findings are not presented as confirmed fixes. The option cannot be combined with `--inventory`.
 
 ## System inventory
 
