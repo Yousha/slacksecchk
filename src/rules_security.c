@@ -372,6 +372,15 @@ void check_user_home_security(void)
 {
     printf("\n[Slackware] Checking user home and per-user trust-file security...\n");
     int issues = 0, incomplete = 0, accounts = 0;
+    struct stat trust_metadata;
+    int trust_file = inspect_path("/etc/hosts.equiv", &trust_metadata);
+    if (trust_file == 1) {
+        printf(COLOR_RED "  FAILED! Legacy trust file /etc/hosts.equiv exists.\\n" COLOR_RESET);
+        issues++;
+    } else if (trust_file < 0) {
+        printf(COLOR_YELLOW "  Notice: /etc/hosts.equiv cannot be inspected (errno %d).\\n" COLOR_RESET, errno);
+        incomplete++;
+    }
     setpwent();
     struct passwd *account;
     while ((account = getpwent()) != NULL) {
