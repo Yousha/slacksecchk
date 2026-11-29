@@ -58,17 +58,21 @@ jobs:
             bash -lc '
               set -eu
               slackpkg -batch=on -default_answer=y update
-              slackpkg -batch=on -default_answer=y install gcc make binutils guile gc libffi libmpc gmp mpfr isl zlib libunistring glibc kernel-headers elfutils nghttp2
+              slackpkg -batch=on -default_answer=y install gcc make binutils guile gc libffi libmpc gmp mpfr isl zlib libunistring glibc kernel-headers
               make clean
               make ARCH=x64
               make test ARCH=x64
               ./artifacts/slacksecchk --version | grep -Fx "slacksecchk $(cat VERSION.txt)"
-              readelf -h artifacts/slacksecchk | grep -E "Class:[[:space:]]+ELF64"
-              readelf -h artifacts/slacksecchk | grep -E "Machine:[[:space:]]+Advanced Micro Devices X86-64"
               make checksums
               sha256sum -c Checksums.sha256
               rm -f Checksums.sha256
             '
+      - name: Verify x64 ELF output on runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y binutils
+          readelf -h artifacts/slacksecchk | grep -E "Class:[[:space:]]+ELF64"
+          readelf -h artifacts/slacksecchk | grep -E "Machine:[[:space:]]+Advanced Micro Devices X86-64"
 
   x86:
     name: GNU/Linux x86 build
