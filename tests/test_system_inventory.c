@@ -230,6 +230,8 @@ static void test_missing_and_malformed_sources(void) {
         memset(oversized_mount, 'X', sizeof(oversized_mount));
         ASSERT_TRUE(fwrite(oversized_mount, 1, sizeof(oversized_mount), mount_file) == sizeof(oversized_mount));
         ASSERT_TRUE(fputc('\n', mount_file) != EOF);
+        ASSERT_TRUE(fputs("/dev/crlf /crlf ext4 rw 0 0\r\n", mount_file) >= 0);
+        ASSERT_TRUE(fputs("/dev/bad /bad ext4 rw -1 0\n", mount_file) >= 0);
         const char *valid_mount = "/dev/safe /safe ext4 rw 0 0";
         size_t valid_length = strlen(valid_mount);
         char boundary_mount[1023];
@@ -244,7 +246,17 @@ static void test_missing_and_malformed_sources(void) {
     if (account_file != NULL) { fputs(oversized, account_file); fputs("\nvalid:x:1001:100:Valid:/home/valid:/bin/sh\n", account_file); fclose(account_file); }
     snprintf(path, sizeof(path), "%s/proc/net", root); ASSERT_TRUE(make_directory(path));
     snprintf(path, sizeof(path), "%s/proc/net/tcp", root);
-    ASSERT_TRUE(write_file(path, "header\n", 0600));
+    FILE *socket_file = fopen(path, "w");
+    ASSERT_TRUE(socket_file != NULL);
+    if (socket_file != NULL) {
+        ASSERT_TRUE(fputs("header\n", socket_file) >= 0);
+        char oversized_socket[1200];
+        memset(oversized_socket, 'S', sizeof(oversized_socket));
+        ASSERT_TRUE(fwrite(oversized_socket, 1, sizeof(oversized_socket), socket_file) == sizeof(oversized_socket));
+        ASSERT_TRUE(fputc('\n', socket_file) != EOF);
+        ASSERT_TRUE(fputs("0: 0100007F:1F90 00000000:0000 0A 0 0 0 0 0 0 0", socket_file) >= 0);
+        ASSERT_TRUE(fclose(socket_file) == 0);
+    }
 
     FILE *stream = tmpfile();
     ASSERT_TRUE(stream != NULL);
@@ -270,8 +282,10 @@ static void test_missing_and_malformed_sources(void) {
     ASSERT_TRUE(strstr(output, "XXXXXXXXXXXXXXXX") == NULL);
     ASSERT_TRUE(strstr(output, "\"groups\":[]") != NULL);
     ASSERT_TRUE(strstr(output, "\"target\":\"/safe\"") != NULL);
+    ASSERT_TRUE(strstr(output, "\"target\":\"/crlf\"") != NULL);
+    ASSERT_TRUE(strstr(output, "\"target\":\"/bad\"") == NULL);
     ASSERT_TRUE(strstr(output, "XXXXXXXXXXXXXXXX") == NULL);
-    ASSERT_TRUE(strstr(output, "\"listening_sockets\":[]") != NULL);
+    ASSERT_TRUE(strstr(output, "\"local_port\":8080") != NULL);
     fclose(stream);
 
     /* Cleanup */
