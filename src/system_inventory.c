@@ -263,7 +263,7 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
         gid = id;
         if (!groups && parse_unsigned_long_decimal(fields[3], &gid) != 0) continue;
         if ((!first && fputc(',', stream) == EOF) ||
-            fputs("{\"name\":", stream) == EOF || json_string(stream, name) != 0 ||
+            fputs("{\"name\":", stream) == EOF || json_string(stream, fields[0]) != 0 ||
             fprintf(stream, ",\"%s\":%lu", groups ? "gid" : "uid", id) < 0) {
             fclose(file); return -1;
         }
