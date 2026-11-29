@@ -269,4 +269,31 @@ if [[ $ssh_key_status -gt 2 ]] || ! grep -Fq '"rule_id":"SSC-SSH-HOST-KEY-PERMIS
 fi
 echo "PASS - SSH host-key permission rule is registered"
 
+
+# Phase 17: remediation plans are manual-only and never apply changes.
+plan_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" --remediation-plan >"$OUTPUT" 2>&1 || plan_status=$?
+if [[ $plan_status -gt 2 ]] ||
+   ! grep -Fq '"mode":"manual-dry-run"' "$OUTPUT" ||
+   ! grep -Fq '"changes_applied":false' "$OUTPUT" ||
+   grep -Fq '"applied":true' "$OUTPUT"; then
+    echo "FAIL - remediation plan safety contract"
+    cat "$OUTPUT"
+    exit 1
+fi
+echo "PASS - remediation plan is manual-only and makes no changes"
+
+if "$BINARY" --remediation-plan --inventory >"$OUTPUT" 2>&1; then
+    echo "FAIL - incompatible remediation-plan inventory options were accepted"
+    exit 1
+else
+    status=$?
+    if [[ $status -ne 2 ]]; then
+        echo "FAIL - incompatible remediation-plan options returned $status"
+        cat "$OUTPUT"
+        exit 1
+    fi
+fi
+echo "PASS - remediation plan rejects inventory combination"
+
 echo "Smoke tests passed."
