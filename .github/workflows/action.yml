@@ -27,69 +27,68 @@ jobs:
       - name: Lint workflow files
         run: yamllint -d relaxed .github/workflows/action.yml
 
-  build:
-    name: Slackware ${{ matrix.slackware }} (${{ matrix.arch }})
+  slackware:
+    name: Slackware ${{ matrix.slackware }} (x64)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - slackware: "14.2"
-            arch: x86
-            platform: 386
-            elf_class: ELF32
-            elf_machine: Intel 80386
-          - slackware: "14.2"
-            arch: x64
-            platform: amd64
-            elf_class: ELF64
-            elf_machine: Advanced Micro Devices X86-64
-          - slackware: "15.0"
-            arch: x86
-            platform: 386
-            elf_class: ELF32
-            elf_machine: Intel 80386
-          - slackware: "15.0"
-            arch: x64
-            platform: amd64
-            elf_class: ELF64
-            elf_machine: Advanced Micro Devices X86-64
-
+        slackware: ["14.2", "15.0"]
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
-
-      - name: Install tools, clean build, tests, and architecture verification
+      - name: Resolve Slackware mirror
+        id: mirror
+        run: |
+          mirror_ip="$(getent ahostsv4 slackware.osuosl.org | awk 'NR == 1 {print $1}')"
+          test -n "$mirror_ip"
+          echo "ip=$mirror_ip" >> "$GITHUB_OUTPUT"
+      - name: Clean build, tests, and x64 verification
         env:
           SLACKWARE_VERSION: ${{ matrix.slackware }}
-          BUILD_ARCH: ${{ matrix.arch }}
-          CONTAINER_PLATFORM: ${{ matrix.platform }}
-          EXPECTED_ELF_CLASS: ${{ matrix.elf_class }}
-          EXPECTED_ELF_MACHINE: ${{ matrix.elf_machine }}
+          MIRROR_IP: ${{ steps.mirror.outputs.ip }}
         run: |
-          MIRROR_IP="$(getent ahostsv4 slackware.osuosl.org | awk 'NR == 1 {print $1}')"
-          test -n "${MIRROR_IP}"
           docker run --rm \
             --add-host "slackware.osuosl.org:${MIRROR_IP}" \
-            --platform "linux/${CONTAINER_PLATFORM}" \
-            -e BUILD_ARCH="${BUILD_ARCH}" \
-            -e EXPECTED_ELF_CLASS="${EXPECTED_ELF_CLASS}" \
-            -e EXPECTED_ELF_MACHINE="${EXPECTED_ELF_MACHINE}" \
+            --platform linux/amd64 \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -w /workspace \
             "aclemons/slackware:${SLACKWARE_VERSION}" \
             bash -lc '
               set -eu
               slackpkg -batch=on -default_answer=y update
-              slackpkg -batch=on -default_answer=y install gcc make binutils
+              slackpkg -batch=on -default_answer=y install gcc make binutils guile
               make clean
-              make ARCH="$BUILD_ARCH"
-              make test ARCH="$BUILD_ARCH"
+              make ARCH=x64
+              make test ARCH=x64
               ./artifacts/slacksecchk --version | grep -Fx "slacksecchk $(cat VERSION.txt)"
-              readelf -h artifacts/slacksecchk | grep -F "Class: $EXPECTED_ELF_CLASS"
-              readelf -h artifacts/slacksecchk | grep -F "Machine: $EXPECTED_ELF_MACHINE"
-              make checksums ARCH="$BUILD_ARCH"
+              readelf -h artifacts/slacksecchk | grep -F "Class: ELF64"
+              readelf -h artifacts/slacksecchk | grep -F "Machine: Advanced Micro Devices X86-64"
+              make checksums
               sha256sum -c Checksums.sha256
               rm -f Checksums.sha256
             '
+
+  x86:
+    name: GNU/Linux x86 build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Install 32-bit compiler and runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y build-essential gcc-multilib libc6-dev-i386 binutils
+      - name: Clean build, tests, and x86 verification
+        run: |
+          make clean
+          make ARCH=x86
+          make test ARCH=x86
+          ./artifacts/slacksecchk --version | grep -Fx "slacksecchk $(cat VERSION.txt)"
+          readelf -h artifacts/slacksecchk | grep -F "Class: ELF32"
+          readelf -h artifacts/slacksecchk | grep -F "Machine: Intel 80386"
+          make checksums
+          sha256sum -c Checksums.sha256
+          rm -f Checksums.sha256
