@@ -62,10 +62,12 @@ int audit_at_directory_secure(uid_t owner, mode_t mode)
 
 int audit_cron_file_secure(uid_t owner, mode_t mode, uid_t expected_owner)
 {
-    if (!S_ISREG(mode) || owner != expected_owner)
+    if (!S_ISREG(mode))
         return 0;
     if (expected_owner == (uid_t)-1)
-        return (mode & 0077) == 0;
+        return owner == 0 && (mode & 0077) == 0;
+    if (owner != expected_owner)
+        return 0;
     if (expected_owner == 0)
         return (mode & 0022) == 0;
     return (mode & 0077) == 0;
