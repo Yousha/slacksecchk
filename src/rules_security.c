@@ -345,10 +345,18 @@ static void inspect_ssh_directory(const char *home, uid_t uid,
             errno = 0;
             continue;
         }
-        if (!S_ISREG(child_metadata.st_mode) || child_metadata.st_uid != uid ||
-            (child_metadata.st_mode & 0077) != 0) {
-            printf(COLOR_RED "  FAILED! SSH file %s must be a regular account-owned file with no group/other access.\n" COLOR_RESET,
-                   child);
+        size_t name_length = strlen(entry->d_name);
+        int public_file = strcmp(entry->d_name, "known_hosts") == 0 ||
+                          strcmp(entry->d_name, "known_hosts.old") == 0 ||
+                          strcmp(entry->d_name, "authorized_keys") == 0 ||
+                          strcmp(entry->d_name, "authorized_keys2") == 0 ||
+                          (name_length > 4 &&
+                           strcmp(entry->d_name + name_length - 4, ".pub") == 0);
+        mode_t allowed = public_file ? 0644 : 0600;
+        if (!audit_owned_file_secure(child_metadata.st_uid, uid,
+                                     child_metadata.st_mode, allowed)) {
+            printf(COLOR_RED "  FAILED! SSH file %s must be a regular account-owned file with permissions no broader than %04o.\\n" COLOR_RESET,
+                   child, (unsigned int)allowed);
             (*issues)++;
         }
         errno = 0;
