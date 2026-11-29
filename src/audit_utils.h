@@ -116,6 +116,8 @@ void audit_get_summary(audit_summary_t *summary);
 int audit_summary_exit_code(void);
 void audit_set_inventory_output(int enabled);
 int audit_write_json_summary(FILE *stream, const char *version);
+/* Write a manual-only remediation plan from failed findings with reviewed guidance. */
+int audit_write_remediation_plan(FILE *stream, const char *version);
 /* Write a SARIF 2.1.0 report from the current structured findings. */
 int audit_write_sarif_report(FILE *stream, const char *version);
 
