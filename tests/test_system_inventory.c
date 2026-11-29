@@ -222,6 +222,22 @@ static void test_missing_and_malformed_sources(void) {
     ASSERT_TRUE(write_file(path, "MemTotal: invalid kB\nMemAvailable: unavailable kB\n", 0600));
     snprintf(path, sizeof(path), "%s/proc/uptime", root);
     ASSERT_TRUE(write_file(path, "-1.0 0.0\n", 0600));
+    snprintf(path, sizeof(path), "%s/proc/mounts", root);
+    FILE *mount_file = fopen(path, "w");
+    ASSERT_TRUE(mount_file != NULL);
+    if (mount_file != NULL) {
+        char oversized_mount[1200];
+        memset(oversized_mount, 'X', sizeof(oversized_mount));
+        ASSERT_TRUE(fwrite(oversized_mount, 1, sizeof(oversized_mount), mount_file) == sizeof(oversized_mount));
+        ASSERT_TRUE(fputc('\n', mount_file) != EOF);
+        const char *valid_mount = "/dev/safe /safe ext4 rw 0 0";
+        size_t valid_length = strlen(valid_mount);
+        char boundary_mount[1023];
+        memcpy(boundary_mount, valid_mount, valid_length);
+        memset(boundary_mount + valid_length, ' ', sizeof(boundary_mount) - valid_length);
+        ASSERT_TRUE(fwrite(boundary_mount, 1, sizeof(boundary_mount), mount_file) == sizeof(boundary_mount));
+        ASSERT_TRUE(fclose(mount_file) == 0);
+    }
     snprintf(path, sizeof(path), "%s/etc/passwd", root);
     char oversized[1200]; memset(oversized, 'X', sizeof(oversized) - 1); oversized[sizeof(oversized) - 1] = '\0';
     FILE *account_file = fopen(path, "w"); ASSERT_TRUE(account_file != NULL);
@@ -253,7 +269,8 @@ static void test_missing_and_malformed_sources(void) {
     ASSERT_TRUE(strstr(output, "\"users\":[{\"name\":\"valid\",\"uid\":1001") != NULL);
     ASSERT_TRUE(strstr(output, "XXXXXXXXXXXXXXXX") == NULL);
     ASSERT_TRUE(strstr(output, "\"groups\":[]") != NULL);
-    ASSERT_TRUE(strstr(output, "\"mounts\":[]") != NULL);
+    ASSERT_TRUE(strstr(output, "\"target\":\"/safe\"") != NULL);
+    ASSERT_TRUE(strstr(output, "XXXXXXXXXXXXXXXX") == NULL);
     ASSERT_TRUE(strstr(output, "\"listening_sockets\":[]") != NULL);
     fclose(stream);
 
@@ -262,6 +279,7 @@ static void test_missing_and_malformed_sources(void) {
     snprintf(path, sizeof(path), "%s/proc/cpuinfo", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/meminfo", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/uptime", root); unlink(path);
+    snprintf(path, sizeof(path), "%s/proc/mounts", root); unlink(path);
     snprintf(path, sizeof(path), "%s/etc/passwd", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/net/tcp", root); unlink(path);
     snprintf(path, sizeof(path), "%s/proc/net", root); rmdir(path);
