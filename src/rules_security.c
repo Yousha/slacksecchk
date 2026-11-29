@@ -55,6 +55,11 @@ int audit_cron_directory_secure(uid_t owner, mode_t mode)
     return S_ISDIR(mode) && owner == 0 && (mode & 0022) == 0;
 }
 
+int audit_at_directory_secure(uid_t owner, mode_t mode)
+{
+    return S_ISDIR(mode) && owner == 0 && (mode & 0777) == 0700;
+}
+
 int audit_cron_file_secure(uid_t owner, mode_t mode, uid_t expected_owner)
 {
     if (!S_ISREG(mode) || owner != expected_owner)
@@ -393,8 +398,11 @@ static void inspect_cron_directory(const char *path, int spool, int *issues, int
         (*incomplete)++;
         return;
     }
-    if (!audit_cron_directory_secure(metadata.st_uid, metadata.st_mode)) {
-        printf(COLOR_RED "  FAILED! %s must be a root-owned directory not writable by group/other.\n" COLOR_RESET, path);
+    int directory_secure = spool == 2
+        ? audit_at_directory_secure(metadata.st_uid, metadata.st_mode)
+        : audit_cron_directory_secure(metadata.st_uid, metadata.st_mode);
+    if (!directory_secure) {
+        printf(COLOR_RED "  FAILED! %s has unsafe scheduler directory ownership or permissions.\n" COLOR_RESET, path);
         (*issues)++;
         return;
     }
@@ -418,7 +426,10 @@ static void inspect_cron_directory(const char *path, int spool, int *issues, int
             continue;
         }
         if (spool && S_ISDIR(child_metadata.st_mode)) {
-            if (!audit_cron_directory_secure(child_metadata.st_uid, child_metadata.st_mode)) {
+            int nested_secure = spool == 2
+                ? audit_at_directory_secure(child_metadata.st_uid, child_metadata.st_mode)
+                : audit_cron_directory_secure(child_metadata.st_uid, child_metadata.st_mode);
+            if (!nested_secure) {
                 printf(COLOR_RED "  FAILED! Spool directory %s has unsafe ownership or permissions.\n" COLOR_RESET, child);
                 (*issues)++;
             }
@@ -495,6 +506,12 @@ static int read_policy_value(const char *path, const char *key, int *value)
     char line[512];
     int found = 0, error = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
+        if (strchr(line, '\n') == NULL && !feof(file)) {
+            int ch;
+            while ((ch = fgetc(file)) != '\n' && ch != EOF) {}
+            error = 1;
+            break;
+        }
         char *p = line;
         while (isspace((unsigned char)*p)) p++;
         if (*p == '#' || *p == '\0')
@@ -539,6 +556,12 @@ static int read_account_shadow(const char *username, char *record, size_t size)
     char line[2048];
     int found = 0, error = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
+        if (strchr(line, '\n') == NULL && !feof(file)) {
+            int ch;
+            while ((ch = fgetc(file)) != '\n' && ch != EOF) {}
+            error = 1;
+            break;
+        }
         char *separator = strchr(line, ':');
         if (separator == NULL)
             continue;
@@ -742,6 +765,17 @@ void check_sensitive_log_permissions(void)
                (directory.st_mode & S_IWOTH) != 0) {
         printf(COLOR_RED "  FAILED! /var/log must be a root-owned directory and not world-writable.\n" COLOR_RESET);
         issues++;
+    }
+    struct stat audit_directory;
+    if (lstat("/var/log/audit", &audit_directory) == 0) {
+        if (!S_ISDIR(audit_directory.st_mode) || audit_directory.st_uid != 0 ||
+            (audit_directory.st_mode & 0022) != 0) {
+            printf(COLOR_RED "  FAILED! /var/log/audit must be root-owned and not writable by group/other.\n" COLOR_RESET);
+            issues++;
+        }
+    } else if (errno != ENOENT && errno != ENOTDIR) {
+        printf(COLOR_YELLOW "  Notice: /var/log/audit cannot be inspected (errno %d).\n" COLOR_RESET, errno);
+        incomplete++;
     }
     for (size_t i = 0; logs[i].path != NULL; i++) {
         struct stat metadata;
