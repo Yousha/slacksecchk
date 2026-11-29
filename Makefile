@@ -31,9 +31,9 @@ $(INVENTORY_TEST): tests/test_system_inventory.c src/system_inventory.c src/syst
 	@mkdir -p artifacts
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_system_inventory.c src/system_inventory.c -o $@ $(LDFLAGS)
 
-$(SECURITY_TEST): tests/test_security_checks.c src/security_checks.c src/security_checks.h
+$(SECURITY_TEST): tests/test_security_checks.c src/security_checks.c src/security_checks.h src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h
 	@mkdir -p artifacts
-	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_security_checks.c src/security_checks.c -o $@ $(LDFLAGS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_security_checks.c src/security_checks.c src/audit_utils.c src/system_inventory.c -o $@ $(LDFLAGS)
 
 $(UNIT_TEST): tests/test_audit_utils.c src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h
 	@mkdir -p artifacts
