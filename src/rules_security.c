@@ -398,6 +398,14 @@ static void inspect_cron_directory(const char *path, int spool, int *issues, int
             errno = 0;
             continue;
         }
+        if (spool && S_ISDIR(child_metadata.st_mode)) {
+            if (!audit_cron_directory_secure(child_metadata.st_uid, child_metadata.st_mode)) {
+                printf(COLOR_RED "  FAILED! Spool directory %s has unsafe ownership or permissions.\n" COLOR_RESET, child);
+                (*issues)++;
+            }
+            errno = 0;
+            continue;
+        }
         uid_t expected = spool ? child_metadata.st_uid : 0;
         if (!audit_cron_file_secure(child_metadata.st_uid, child_metadata.st_mode, expected)) {
             printf(COLOR_RED "  FAILED! Scheduled-job file %s has unsafe type, ownership, or permissions.\n" COLOR_RESET, child);
@@ -510,14 +518,13 @@ static int read_account_shadow(const char *username, char *record, size_t size)
         char *separator = strchr(line, ':');
         if (separator == NULL)
             continue;
-        *separator = '\0';
         if (strcmp(line, username) == 0) {
-            size_t length = strlen(separator + 1);
+            size_t length = strlen(line);
             if (length >= size) {
                 error = 1;
                 break;
             }
-            memcpy(record, separator + 1, length + 1);
+            memcpy(record, line, length + 1);
             found = 1;
             break;
         }
@@ -636,6 +643,10 @@ void check_account_aging_shell_policy(void)
         } else if (shell_result < 0) {
             incomplete++;
         }
+        if (strcmp(shell, "/bin/false") == 0 ||
+            strcmp(shell, "/sbin/nologin") == 0 ||
+            strcmp(shell, "/usr/sbin/nologin") == 0)
+            continue;
         char shadow[2048];
         int shadow_result = read_account_shadow(fields[0], shadow, sizeof(shadow));
         if (shadow_result != 1) {
