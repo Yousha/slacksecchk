@@ -55,6 +55,19 @@ static int read_inventory_line(FILE *file, char *line, size_t size) {
     return 1;
 }
 
+static int parse_unsigned_long_decimal(const char *text, unsigned long *value) {
+    if (text == NULL || value == NULL || *text == '\0') return -1;
+    for (const unsigned char *cursor = (const unsigned char *)text; *cursor != '\0'; cursor++) {
+        if (!isdigit(*cursor)) return -1;
+    }
+    errno = 0;
+    char *end = NULL;
+    unsigned long parsed = strtoul(text, &end, 10);
+    if (errno == ERANGE || end == text || *end != '\0') return -1;
+    *value = parsed;
+    return 0;
+}
+
 static int json_string(FILE *stream, const char *value) {
     const unsigned char *p = (const unsigned char *)(value != NULL ? value : "");
     if (fputc('"', stream) == EOF) return -1;
@@ -167,7 +180,7 @@ static unsigned long long read_meminfo_value(const char *root, const char *key) 
             char *end = NULL;
             errno = 0;
             unsigned long long parsed = strtoull(number, &end, 10);
-            if (errno == 0 && end != number && *end != '-' &&
+            if (errno == 0 && end != number && isdigit((unsigned char)number[0]) &&
                 (*end == '\0' || isspace((unsigned char)*end)))
                 value = parsed;
             break;
@@ -236,16 +249,12 @@ static int write_accounts(FILE *stream, const char *root, int groups) {
         char *home = groups ? NULL : strtok_r(NULL, ":", &save);
         char *shell = groups ? NULL : strtok_r(NULL, ":\r\n", &save);
         if (name == NULL || password == NULL || id_text == NULL) continue;
-        char *end = NULL;
-        errno = 0;
-        unsigned long id = strtoul(id_text, &end, 10);
-        if (errno == ERANGE || id_text[0] == '-' || end == id_text || *end != '\0') continue;
-        unsigned long gid = id;
+        unsigned long id = 0;
+        unsigned long gid = 0;
+        if (parse_unsigned_long_decimal(id_text, &id) != 0) continue;
+        gid = id;
         if (!groups) {
-            if (gid_text == NULL) continue;
-            errno = 0;
-            gid = strtoul(gid_text, &end, 10);
-            if (errno == ERANGE || gid_text[0] == '-' || end == gid_text || *end != '\0') continue;
+            if (gid_text == NULL || parse_unsigned_long_decimal(gid_text, &gid) != 0) continue;
         }
         if ((!first && fputc(',', stream) == EOF) ||
             fputs("{\"name\":", stream) == EOF || json_string(stream, name) != 0 ||
@@ -300,14 +309,12 @@ static int write_mounts(FILE *stream, const char *root) {
             strlen(fields[2]) >= 64 || strlen(fields[3]) >= 512)
             continue;
 
-        char *end = NULL;
-        errno = 0;
-        unsigned long dump_frequency = strtoul(fields[4], &end, 10);
-        if (errno == ERANGE || fields[4][0] == '-' || end == fields[4] || *end != '\0' || dump_frequency > UINT_MAX)
-            continue;
-        errno = 0;
-        unsigned long pass_number = strtoul(fields[5], &end, 10);
-        if (errno == ERANGE || fields[5][0] == '-' || end == fields[5] || *end != '\0' || pass_number > UINT_MAX)
+        unsigned long dump_frequency = 0;
+        unsigned long pass_number = 0;
+        if (parse_unsigned_long_decimal(fields[4], &dump_frequency) != 0 ||
+            dump_frequency > UINT_MAX ||
+            parse_unsigned_long_decimal(fields[5], &pass_number) != 0 ||
+            pass_number > UINT_MAX)
             continue;
 
         if ((!first && fputc(',', stream) == EOF) ||
