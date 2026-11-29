@@ -73,6 +73,7 @@ static void test_cron_and_log_metadata(void)
     ASSERT_TRUE(audit_cron_file_secure(user, S_IFREG | 0640, user) == 0);
     ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0600, user) == 0);
     ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0644, 0) == 1);
+    ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0644, (uid_t)-1) == 0);
     ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0664, 0) == 0);
     ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0600, (uid_t)-1) == 1);
     ASSERT_TRUE(audit_cron_file_secure(0, S_IFREG | 0644, (uid_t)-1) == 0);
@@ -120,7 +121,8 @@ static void test_firewall_policy_parser(void)
     ASSERT_TRUE(audit_firewall_input_protected(iptables_drop) == 1);
     ASSERT_TRUE(audit_firewall_input_protected(iptables_accept) == 0);
     ASSERT_TRUE(audit_firewall_input_protected(nft_drop) == 1);
-    ASSERT_TRUE(audit_firewall_input_protected(unrelated_drop) == 0);
+    ASSERT_TRUE(audit_firewall_input_protected(unrelated_drop) == -1);
+    ASSERT_TRUE(audit_firewall_input_protected(mixed_families) == 0);
     ASSERT_TRUE(audit_firewall_input_protected(NULL) == -1);
 }
 
