@@ -10,10 +10,11 @@ TARGET = artifacts/slacksecchk
 OBJS = artifacts/slacksecchk.o artifacts/rules.o artifacts/audit_utils.o \
        artifacts/rules_packages.o artifacts/rules_services.o artifacts/rules_boot.o \
        artifacts/rules_kernel.o artifacts/rules_accounts.o artifacts/rules_filesystem.o \
-       artifacts/rules_network.o artifacts/rules_logging.o artifacts/rules_misc.o \
+       artifacts/rules_network.o artifacts/rules_logging.o artifacts/rules_misc.o artifacts/security_checks.o \
        artifacts/system_inventory.o
 UNIT_TEST = artifacts/test_audit_utils
 INVENTORY_TEST = artifacts/test_system_inventory
+SECURITY_TEST = artifacts/test_security_checks
 
 all: $(TARGET)
 
@@ -30,6 +31,10 @@ $(INVENTORY_TEST): tests/test_system_inventory.c src/system_inventory.c src/syst
 	@mkdir -p artifacts
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_system_inventory.c src/system_inventory.c -o $@ $(LDFLAGS)
 
+$(SECURITY_TEST): tests/test_security_checks.c src/security_checks.c src/security_checks.h src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h
+	@mkdir -p artifacts
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_security_checks.c src/security_checks.c src/audit_utils.c src/system_inventory.c -o $@ $(LDFLAGS)
+
 $(UNIT_TEST): tests/test_audit_utils.c src/audit_utils.c src/audit_utils.h src/system_inventory.c src/system_inventory.h
 	@mkdir -p artifacts
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Isrc tests/test_audit_utils.c src/audit_utils.c src/system_inventory.c -o $@ $(LDFLAGS)
@@ -43,11 +48,13 @@ clean:
 	rm -rf artifacts
 	rm -f ./test_output.txt
 
-test: $(TARGET) $(UNIT_TEST) $(INVENTORY_TEST)
+test: $(TARGET) $(UNIT_TEST) $(INVENTORY_TEST) $(SECURITY_TEST)
 	@echo "Running unit tests..."
 	./$(UNIT_TEST)
 	@echo "Running inventory tests..."
 	./$(INVENTORY_TEST)
+	@echo "Running security-check tests..."
+	./$(SECURITY_TEST)
 	@echo "Running smoke tests..."
 	bash ./test.sh
 
