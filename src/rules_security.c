@@ -116,7 +116,7 @@ static int parse_shadow_number(const char *field, long *value)
         return 0;
     errno = 0;
     long parsed = strtol(field, &end, 10);
-    if (errno != 0 || end == field || *end != '\0' || parsed < 0)
+    if (errno != 0 || end == field || *end != '\0')
         return -1;
     *value = parsed;
     return 1;
@@ -166,7 +166,8 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
     if (result < 0) return -1;
     if (result == 0) return 0;
 
-    if (account_max == 0 || account_max > (long)max_days ||
+    if (last_change <= 0 || account_min < 0 || account_warn < 0 ||
+        account_max <= 0 || account_max > (long)max_days ||
         account_min < (long)min_days || account_min > account_max ||
         account_warn < (long)warn_days || account_warn > account_max)
         return 0;
@@ -175,7 +176,7 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
         result = parse_shadow_number(fields[6], &inactive);
         if (result < 0)
             return -1;
-        if (result == 0 || inactive > 90)
+        if (result == 0 || inactive < 0 || inactive > 90)
             return 0;
     }
     if (last_change > 0 && today > last_change + account_max + inactive)
@@ -184,7 +185,7 @@ int audit_shadow_aging_secure(const char *record, int max_days, int min_days,
         result = parse_shadow_number(fields[7], &account_expire);
         if (result <= 0)
             return -1;
-        if (account_expire <= today)
+        if (account_expire < 0 || account_expire <= today)
             return 0;
     }
     return 1;
