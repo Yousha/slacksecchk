@@ -216,9 +216,10 @@ int audit_firewall_input_protected(const char *rules)
                 strstr(active, " REJECT") == NULL)
                 unprotected = 1;
         }
-        if (strncmp(active, "chain input", 11) == 0 &&
-            (active[11] == ' ' || active[11] == '{') &&
-            strchr(active, '{') != NULL) {
+        char *input_chain = strstr(active, "chain input");
+        if (input_chain != NULL &&
+            (input_chain[11] == ' ' || input_chain[11] == '{') &&
+            strchr(input_chain, '{') != NULL) {
             nft_input_chain = 1;
             nft_input_hook = 0;
             nft_policy_seen = 0;
