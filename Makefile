@@ -41,7 +41,7 @@ $(TARGET): $(OBJS) $(VERSION_FILE)
 	@echo "Linking executable..."
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -o $@ $(OBJS) $(LDFLAGS) $(ARCH_FLAGS)
 
-artifacts/%.o: src/%.c src/rules.h src/audit_utils.h $(VERSION_FILE)
+artifacts/%.o: src/%.c src/rules.h src/audit_utils.h src/security_audits.h $(VERSION_FILE)
 	@mkdir -p artifacts
 	@echo "Compiling $<..."
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -c $< -o $@
