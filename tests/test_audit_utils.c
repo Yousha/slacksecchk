@@ -467,6 +467,58 @@ static void test_sarif_report(void) {
 }
 
 
+
+static void test_remediation_plan(void) {
+    /* Arrange */
+    audit_finding_t finding;
+    FILE *stream = tmpfile();
+    char output[4096];
+    memset(&finding, 0, sizeof(finding));
+    audit_reset_summary();
+    strcpy(finding.rule_id, "SSC-SSH-CONFIG");
+    strcpy(finding.title, "SSH root login is enabled");
+    strcpy(finding.description, "Root login is permitted.");
+    strcpy(finding.severity, AUDIT_SEVERITY_HIGH);
+    strcpy(finding.category, "accounts");
+    strcpy(finding.status, AUDIT_STATUS_FAIL);
+    strcpy(finding.evidence, "permitrootlogin yes");
+    strcpy(finding.remediation, "Set PermitRootLogin no.");
+    strcpy(finding.references, "man 5 sshd_config");
+    /* Act */
+    ASSERT_TRUE(audit_finding_add(&finding) == 0);
+    strcpy(finding.rule_id, "SSC-PASS-RULE");
+    strcpy(finding.status, AUDIT_STATUS_PASS);
+    ASSERT_TRUE(audit_finding_add(&finding) == 0);
+    strcpy(finding.rule_id, "SSC-WARN-RULE");
+    strcpy(finding.status, AUDIT_STATUS_WARN);
+    ASSERT_TRUE(audit_finding_add(&finding) == 0);
+    strcpy(finding.rule_id, "SSC-FAIL-NO-GUIDANCE");
+    strcpy(finding.status, AUDIT_STATUS_FAIL);
+    finding.remediation[0] = '\0';
+    ASSERT_TRUE(audit_finding_add(&finding) == 0);
+    /* Assert */
+    ASSERT_TRUE(stream != NULL);
+    if (stream != NULL) {
+        ASSERT_TRUE(audit_write_remediation_plan(stream, "1.1.0.0") == 0);
+        ASSERT_TRUE(fflush(stream) == 0);
+        ASSERT_TRUE(fseek(stream, 0, SEEK_SET) == 0);
+        size_t count = fread(output, 1, sizeof(output) - 1, stream);
+        output[count] = '\0';
+        ASSERT_TRUE(strstr(output, "\"mode\":\"manual-dry-run\"") != NULL);
+        ASSERT_TRUE(strstr(output, "\"changes_applied\":false") != NULL);
+        ASSERT_TRUE(strstr(output, "\"rule_id\":\"SSC-SSH-CONFIG\"") != NULL);
+        ASSERT_TRUE(strstr(output, "Set PermitRootLogin no.") != NULL);
+        ASSERT_TRUE(strstr(output, "\"applied\":false") != NULL);
+        ASSERT_TRUE(strstr(output, "SSC-PASS-RULE") == NULL);
+        ASSERT_TRUE(strstr(output, "SSC-WARN-RULE") == NULL);
+        ASSERT_TRUE(strstr(output, "SSC-FAIL-NO-GUIDANCE") == NULL);
+        fclose(stream);
+    }
+    ASSERT_TRUE(audit_write_remediation_plan(NULL, "1.1") == -1);
+    ASSERT_TRUE(audit_write_remediation_plan(stdout, NULL) == -1);
+    audit_reset_summary();
+}
+
 static void test_rule_management(void) {
     /* Arrange */
     FILE *config = fixture_stream(
@@ -589,6 +641,7 @@ int main(void) {
     test_structured_findings();
     test_legacy_finding_accuracy();
     test_sarif_report();
+    test_remediation_plan();
     test_rule_management();
     test_json_result_summary();
     test_command_timeouts();
