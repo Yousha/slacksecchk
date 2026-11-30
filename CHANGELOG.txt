@@ -1,4 +1,8 @@
 slacksecchk 1.1.0.0 - Unreleased
+* Remove compiler toolchain, tcp_wrappers, LILO password, USB storage, firewalld, auditd, and legacy logging-configuration checks.
+* Remove high-risk rc.d service, SUID/SGID file, world-writable file, legacy SSH configuration, and password-reuse checks.
+* Remove the now-unused hosts.deny parser and obsolete remediation guidance for retired checks.
+* Add CLI smoke assertions ensuring removed audit rules and output labels do not return.
 * Generate compiler dependency files for accurate, faster incremental rebuilds.
 * Add an optional AddressSanitizer and UndefinedBehaviorSanitizer test target.
 * Run the sanitizer test suite as a dedicated GNU/Linux x64 CI job.
