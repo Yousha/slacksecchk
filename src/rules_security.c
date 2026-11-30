@@ -195,28 +195,45 @@ int audit_firewall_input_protected(const char *rules)
 {
     if (rules == NULL || rules[0] == '\0')
         return -1;
-    int input_seen = 0, unprotected = 0;
-    int nft_input_chain = 0, nft_input_hook = 0, nft_policy_seen = 0;
+
+    int input_seen = 0;
+    int unprotected = 0;
+    int in_iptables_filter = 0;
+    int nft_input_chain = 0;
+    int nft_input_hook = 0;
+    int nft_policy_seen = 0;
     char line[2048];
     const char *cursor = rules;
+
     while (*cursor != '\0') {
         const char *end = strchr(cursor, '\n');
         size_t length = end != NULL ? (size_t)(end - cursor) : strlen(cursor);
         if (length >= sizeof(line))
             return -1;
+
         memcpy(line, cursor, length);
         line[length] = '\0';
         char *active = line;
         while (isspace((unsigned char)*active))
             active++;
 
-        if (strncmp(active, ":INPUT ", 7) == 0 ||
-            strncmp(active, "-P INPUT ", 9) == 0) {
+        /* iptables-save contains several tables. Only the filter table
+         * controls packet filtering; NAT's INPUT chain is not a firewall
+         * default policy and must not override the filter table result.
+         */
+        if (active[0] == '*') {
+            in_iptables_filter = strcmp(active, "*filter") == 0;
+        } else if (strcmp(active, "COMMIT") == 0) {
+            in_iptables_filter = 0;
+        } else if (in_iptables_filter &&
+                   (strncmp(active, ":INPUT ", 7) == 0 ||
+                    strncmp(active, "-P INPUT ", 9) == 0)) {
             input_seen = 1;
             if (strstr(active, " DROP") == NULL &&
                 strstr(active, " REJECT") == NULL)
                 unprotected = 1;
         }
+
         char *input_chain = strstr(active, "chain input");
         if (input_chain != NULL &&
             (input_chain[11] == ' ' || input_chain[11] == '{') &&
@@ -245,10 +262,12 @@ int audit_firewall_input_protected(const char *rules)
             nft_input_hook = 0;
             nft_policy_seen = 0;
         }
+
         if (end == NULL)
             break;
         cursor = end + 1;
     }
+
     if (!input_seen)
         return -1;
     return unprotected ? 0 : 1;
