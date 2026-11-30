@@ -1,4 +1,5 @@
 slacksecchk 1.1.0.0 - Unreleased
+* Update README text-output documentation and add a Slackware 15.0 CLI screenshot.
 * Add a Classic Unix CLI system-information header with host, distribution, kernel, architecture, and scan start time.
 * Add an audit summary footer with result counts, execution errors, elapsed time, final status, and JSON report location.
 * Generate the default JSON report with owner-only permissions; reject symlink and hard-link report destinations.
