@@ -289,6 +289,22 @@ if [[ ! -f "./slacksecchk-report.json" ]] ||
 fi
 echo "PASS - text-mode JSON report is valid and owner-only"
 
+# A pre-existing symlink at the report path must never be followed.
+printf '%s\\n' 'preserve-this-file' > "./report-target.txt"
+rm -f "./slacksecchk-report.json"
+ln -s "./report-target.txt" "./slacksecchk-report.json"
+symlink_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" >"$OUTPUT" 2>&1 || symlink_status=$?
+if [[ $symlink_status -ne 0 ]] ||
+   ! grep -Fq 'JSON: Unavailable' "$OUTPUT" ||
+   ! grep -Fxq 'preserve-this-file' "./report-target.txt"; then
+    echo "FAIL - report writer followed or damaged a symlink"
+    cat "$OUTPUT"
+    exit 1
+fi
+rm -f "./slacksecchk-report.json" "./report-target.txt"
+echo "PASS - JSON report writer rejects symlink destinations"
+
 for removed_check in \
     '[Slackware] Checking for compilers...' \
     '[Slackware] Checking tcp_wrappers...' \
