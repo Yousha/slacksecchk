@@ -77,6 +77,11 @@ test: $(TARGET) $(UNIT_TEST) $(INVENTORY_TEST) $(SECURITY_TEST)
 	@echo "Running smoke tests..."
 	bash ./test.sh
 
+# Optional memory/undefined-behavior validation for the full test suite.
+test-sanitize:
+	$(MAKE) clean
+	$(MAKE) CFLAGS="-Wall -Wextra -O1 -g -std=c99 -fsanitize=address,undefined -fno-omit-frame-pointer" LDFLAGS="$(LDFLAGS) -fsanitize=address,undefined" test
+
 install: $(TARGET)
 	@echo "Installing binary..."
 	install -D -m 0755 $(TARGET) /usr/local/bin/slacksecchk
@@ -98,10 +103,10 @@ checksums:
 		\\) | sort -z | xargs -0 sha256sum > Checksums.sha256
 
 usage:
-	@echo "Usage: make [ARCH=native|x86|x64] [all | clean | test | checksums | install | uninstall | debug]"
+	@echo "Usage: make [ARCH=native|x86|x64] [all | clean | test | test-sanitize | checksums | install | uninstall | debug]"
 
 # Compiler-generated dependencies keep incremental builds correct without
 # forcing every source file to rebuild when an unrelated header changes.
 -include $(OBJS:.o=.d)
 
-.PHONY: all clean test checksums install uninstall debug usage
+.PHONY: all clean test test-sanitize checksums install uninstall debug usage
