@@ -83,6 +83,8 @@ Useful Make targets:
 
 Automatic color detection also respects `NO_COLOR` and `TERM=dumb`. Unknown options print usage information and return exit code `2`.
 
+The default text interface displays system information before the audit and a result summary afterward. It also writes `./slacksecchk-report.json` in the current working directory with owner-only permissions (`0600`). Existing symlink or hard-linked destinations are rejected. `--format=json` and `--format=sarif` continue to write their reports to standard output.
+
 ## Machine-readable output
 
 Use \`--format=json\` to emit a single JSON summary document instead of terminal text:
