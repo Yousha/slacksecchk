@@ -109,6 +109,18 @@ if [[ $(wc -l < "$OUTPUT") -ne 1 ]] ||
    ! grep -Fq '"rule_id":"SSC-ACCOUNT-AGING-SHELL-POLICY"' "$OUTPUT" ||
    ! grep -Fq '"rule_id":"SSC-SENSITIVE-LOG-PERMISSIONS"' "$OUTPUT" ||
    ! grep -Fq '"rule_id":"SSC-FIREWALL-SERVICE-EXPOSURE"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-COMPILER-TOOLCHAINS"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-TCP-WRAPPERS"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-LILO-PASSWORD"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-USB-STORAGE"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-SERVICE-FIREWALLD"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-AUDITD"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-LOGGING"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-HIGH-RISK-RC-SERVICES"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-SUID-SGID-FILES"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-WORLD-WRITABLE-FILES"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-SSH-CONFIG"' "$OUTPUT" ||
+   grep -Fq '"rule_id":"SSC-PASSWORD-REUSE-POLICY"' "$OUTPUT" ||
    grep -Fq '"inventory":' "$OUTPUT"; then
     echo "FAIL - JSON output is not a single valid-shaped summary document"
     cat "$OUTPUT"
@@ -236,6 +248,25 @@ else
     cat "$OUTPUT"
     exit 1
 fi
+for removed_check in \
+    '[Slackware] Checking for compilers...' \
+    '[Slackware] Checking tcp_wrappers...' \
+    '[Slackware] Checking LILO password...' \
+    '[CIS] Checking USB storage devices...' \
+    '[CIS] Checking if service 'firewalld' is running...' \
+    '[CIS] Checking audit logging...' \
+    '[CIS] Checking logging configurations...' \
+    '[Slackware] Checking high-risk rc.d scripts...' \
+    '[CIS] Checking for SUID/SGID files...' \
+    '[CIS] Checking for world-writable files...' \
+    '[CIS] Checking SSH configuration...' \
+    '[CIS] Checking password reuse policy...'; do
+    if grep -Fq "$removed_check" "$OUTPUT"; then
+        echo "FAIL - removed check is still displayed: $removed_check"
+        exit 1
+    fi
+done
+echo "PASS - all selected audit checks are absent"
 
 if grep -Fq "Audit has finished" "$OUTPUT"; then
     echo "PASS - audit completes"
