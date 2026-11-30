@@ -22,6 +22,8 @@
 #include <time.h>
 #include <sys/utsname.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include "cli_output.h"
 #include "rules.h"
 #include "audit_utils.h"
@@ -86,6 +88,34 @@ static double scan_elapsed_seconds(const struct timespec *start, int start_valid
    }
    double elapsed = difftime(time(NULL), wall_start);
    return elapsed >= 0.0 ? elapsed : 0.0;
+}
+
+static int write_json_report_file(const char *path) {
+   if (path == NULL || path[0] == '\0')
+      return -1;
+
+   int descriptor = open(path, O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0600);
+   if (descriptor < 0)
+      return -1;
+
+   struct stat status;
+   if (fstat(descriptor, &status) != 0 || !S_ISREG(status.st_mode) ||
+       fchmod(descriptor, 0600) != 0 || ftruncate(descriptor, 0) != 0 ||
+       lseek(descriptor, 0, SEEK_SET) < 0) {
+      close(descriptor);
+      return -1;
+   }
+
+   FILE *stream = fdopen(descriptor, "w");
+   if (stream == NULL) {
+      close(descriptor);
+      return -1;
+   }
+
+   int result = audit_write_json_summary(stream, SLACKSECCHK_VERSION);
+   if (fclose(stream) != 0)
+      result = -1;
+   return result;
 }
 
 static void print_usage(FILE *stream) {
@@ -293,8 +323,13 @@ int main(int argc, char *argv[]) {
       audit_cli_collect_summary(&cli_summary);
       double duration = scan_elapsed_seconds(&scan_start_monotonic,
                                              monotonic_start_valid, scan_start_wall);
-      if (audit_cli_write_summary(stdout, &cli_summary, duration,
-                                  SLACKSECCHK_JSON_REPORT) != 0)
+      const char *report_path = SLACKSECCHK_JSON_REPORT;
+      if (write_json_report_file(SLACKSECCHK_JSON_REPORT) != 0) {
+         fprintf(stderr, "slacksecchk: unable to write JSON report: %s\\n",
+                 SLACKSECCHK_JSON_REPORT);
+         report_path = "Unavailable";
+      }
+      if (audit_cli_write_summary(stdout, &cli_summary, duration, report_path) != 0)
          return 2;
    }
    return 0;
