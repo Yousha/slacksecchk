@@ -305,6 +305,21 @@ fi
 rm -f "./slacksecchk-report.json" "./report-target.txt"
 echo "PASS - JSON report writer rejects symlink destinations"
 
+# A hard-linked report destination must not truncate another file.
+printf '%s\n' 'preserve-hardlink-target' > "./hardlink-target.txt"
+ln "./hardlink-target.txt" "./slacksecchk-report.json"
+hardlink_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" >"$OUTPUT" 2>&1 || hardlink_status=$?
+if [[ $hardlink_status -ne 0 ]] ||
+   ! grep -Fq 'JSON: Unavailable' "$OUTPUT" ||
+   ! grep -Fxq 'preserve-hardlink-target' "./hardlink-target.txt"; then
+    echo "FAIL - report writer damaged a hard-linked file"
+    cat "$OUTPUT"
+    exit 1
+fi
+rm -f "./slacksecchk-report.json" "./hardlink-target.txt"
+echo "PASS - JSON report writer rejects hard-linked destinations"
+
 for removed_check in \
     '[Slackware] Checking for compilers...' \
     '[Slackware] Checking tcp_wrappers...' \
