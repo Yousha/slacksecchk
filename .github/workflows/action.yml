@@ -66,6 +66,9 @@ jobs:
               make checksums
               sha256sum -c Checksums.sha256
               rm -f Checksums.sha256
+              mkdir -p /tmp/slacksecchk-capture
+              cd /tmp/slacksecchk-capture
+              SLACKSECCHK_TEST_MODE=1 /workspace/artifacts/slacksecchk --color=never > /workspace/slacksecchk-ui.txt
             '
       - name: Verify x64 ELF output on runner
         run: |
@@ -73,6 +76,52 @@ jobs:
           sudo apt-get install --no-install-recommends -y binutils
           readelf -h artifacts/slacksecchk | grep -E "Class:[[:space:]]+ELF64"
           readelf -h artifacts/slacksecchk | grep -E "Machine:[[:space:]]+Advanced Micro Devices X86-64"
+      - name: Install SVG renderer
+        if: matrix.slackware == '15.0'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y librsvg2-bin
+      - name: Render Slackware CLI screenshot
+        if: matrix.slackware == '15.0'
+        run: |
+          python3 - <<'PY'
+          from html import escape
+          from pathlib import Path
+
+          lines = Path("slacksecchk-ui.txt").read_text(errors="replace").splitlines()
+          width = 1240
+          line_height = 20
+          height = max(220, 76 + len(lines) * line_height)
+          rendered = []
+          for index, line in enumerate(lines):
+              y = 58 + index * line_height
+              rendered.append(
+                  f'<text x="28" y="{y}" fill="#d8dee9" '
+                  f'font-family="DejaVu Sans Mono, monospace" font-size="14">'
+                  f'{escape(line)}</text>'
+              )
+          svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
+            <rect width="100%" height="100%" rx="14" fill="#171b24"/>
+            <rect x="0" y="0" width="{width}" height="38" rx="14" fill="#252c38"/>
+            <circle cx="22" cy="19" r="6" fill="#f07178"/>
+            <circle cx="44" cy="19" r="6" fill="#ffcc66"/>
+            <circle cx="66" cy="19" r="6" fill="#c3e88d"/>
+            <text x="92" y="24" fill="#c8d0dc" font-family="DejaVu Sans" font-size="13">SlackSecChk — Slackware 15.0 terminal output</text>
+            {''.join(rendered)}
+          </svg>'''
+          Path("slacksecchk-ui.svg").write_text(svg)
+          PY
+          rsvg-convert -o slacksecchk-ui.png slacksecchk-ui.svg
+      - name: Upload Slackware CLI screenshot
+        if: matrix.slackware == '15.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: slacksecchk-slackware-15-cli-screenshot
+          path: |
+            slacksecchk-ui.png
+            slacksecchk-ui.svg
+            slacksecchk-ui.txt
+          if-no-files-found: error
 
   x86:
     name: GNU/Linux x86 build
@@ -108,64 +157,3 @@ jobs:
         run: |
           make clean
           make test-sanitize ARCH=x64
-
-  screenshot:
-    name: CLI screenshot capture
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
-      - name: Build and test
-        run: |
-          make clean
-          make test
-      - name: Install SVG renderer
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y librsvg2-bin
-      - name: Run CLI and render screenshot
-        run: |
-          set -eu
-          capture_dir="$(mktemp -d)"
-          trap 'rm -rf "$capture_dir"' EXIT
-          cd "$capture_dir"
-          SLACKSECCHK_TEST_MODE=1 "$GITHUB_WORKSPACE/artifacts/slacksecchk" --color=never > slacksecchk-ui.txt
-          python3 - <<'PY'
-          from html import escape
-          from pathlib import Path
-
-          lines = Path("slacksecchk-ui.txt").read_text(errors="replace").splitlines()
-          width = 1240
-          line_height = 20
-          height = max(220, 76 + len(lines) * line_height)
-          rendered = []
-          for index, line in enumerate(lines):
-              y = 58 + index * line_height
-              rendered.append(
-                  f'<text x="28" y="{y}" fill="#d8dee9" '
-                  f'font-family="DejaVu Sans Mono, monospace" font-size="14">'
-                  f'{escape(line)}</text>'
-              )
-          svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
-            <rect width="100%" height="100%" rx="14" fill="#171b24"/>
-            <rect x="0" y="0" width="{width}" height="38" rx="14" fill="#252c38"/>
-            <circle cx="22" cy="19" r="6" fill="#f07178"/>
-            <circle cx="44" cy="19" r="6" fill="#ffcc66"/>
-            <circle cx="66" cy="19" r="6" fill="#c3e88d"/>
-            <text x="92" y="24" fill="#c8d0dc" font-family="DejaVu Sans" font-size="13">SlackSecChk — terminal output</text>
-            {''.join(rendered)}
-          </svg>'''
-          Path("slacksecchk-ui.svg").write_text(svg)
-          PY
-          rsvg-convert -o slacksecchk-ui.png slacksecchk-ui.svg
-          cp slacksecchk-ui.txt slacksecchk-ui.svg slacksecchk-ui.png "$GITHUB_WORKSPACE/"
-      - name: Upload CLI screenshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: slacksecchk-cli-screenshot
-          path: |
-            slacksecchk-ui.png
-            slacksecchk-ui.svg
-            slacksecchk-ui.txt
-          if-no-files-found: error
