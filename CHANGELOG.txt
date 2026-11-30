@@ -1,116 +1,32 @@
 slacksecchk 1.1.0.0 - Unreleased
-* Update README text-output documentation and add a Slackware 15.0 CLI screenshot.
-* Add a Classic Unix CLI system-information header with host, distribution, kernel, architecture, and scan start time.
-* Add an audit summary footer with result counts, execution errors, elapsed time, final status, and JSON report location.
-* Generate the default JSON report with owner-only permissions; reject symlink and hard-link report destinations.
-* Add unit and CLI smoke tests for system metadata formatting, status aggregation, final-status precedence, and text output.
-* Remove compiler toolchain, tcp_wrappers, LILO password, USB storage, firewalld, auditd, and legacy logging-configuration checks.
-* Remove high-risk rc.d service, SUID/SGID file, world-writable file, legacy SSH configuration, and password-reuse checks.
-* Remove the now-unused hosts.deny parser and obsolete remediation guidance for retired checks.
-* Remove usb_storage from the remaining kernel-module audit while retaining the firewire_core check.
-* Add CLI smoke assertions ensuring removed audit rules and output labels do not return.
-* Generate compiler dependency files for accurate, faster incremental rebuilds.
-* Add an optional AddressSanitizer and UndefinedBehaviorSanitizer test target.
-* Run the sanitizer test suite as a dedicated GNU/Linux x64 CI job.
-* Consolidate duplicate audit-rule registration smoke execution into the primary JSON validation run.
-* Restrict iptables default-policy parsing to the filter table to avoid NAT-chain false positives.
-* Add regression coverage for NAT INPUT policies and conflicting IPv4/IPv6 filter defaults.
-* Exclude generated, dependency, cache, and editor metadata directories from checksum manifests.
-* Add user home security checks for home ownership/modes, .ssh permissions, and .rhosts, .netrc, and .forward files.
-* Audit cron and at scheduler directories, spool files, and allow/deny file ownership and permissions.
-* Validate account password-aging values, expired accounts, approved login shells, and additional UID 0 accounts.
-* Check ownership and permission limits on authentication, system, cron, login, and audit logs.
-* Correlate listening TCP/UDP sockets with nftables or IPv4/IPv6 iptables default input policies.
-* Add policy-helper tests and CLI smoke coverage for all five security audit groups.
-* Remove per-rule enable/disable controls, severity filtering, and INI rule-configuration support.
-* Use VERSION.txt as the single source of truth for the four-component application version.
-* Validate version metadata and inject it into the application during compilation.
-* Add explicit x86 and x64 build targets for application and test binaries.
-* Validate clean builds, tests, version consistency, and ELF architecture on Slackware 14.2 and 15.0.
-* Synchronize build, versioning, CI, and release guidance in the README.
-* Bound inventory directory enumeration to prevent excessive work on unusually large or hostile directories.
-* Reject and drain overlong inventory records instead of parsing truncated fragments from procfs and account files.
-* Add regression coverage for overlong account records and valid records following them.
-* Read complete records without fixed-buffer truncation, reject binary and oversized records, and accept a final record ending at EOF.
-* Bound mount, socket, interface, and text-record scanning; validate mount fields and numeric conversions.
-* Preserve empty colon-delimited account fields and reject malformed records with shifted fields.
-* Add regressions for exact-limit records, CRLF, malformed mount numbers, and overlong socket rows.
-* Consolidate duplicate 1.1.0.0 release headings by date.
-* Add --remediation-plan to generate a manual-only JSON remediation plan from failed findings with curated guidance.
-* Include evidence, severity, reviewed action, and references while explicitly marking every plan item as unapplied.
-* Never execute remediation commands or modify system configuration; omit findings without reviewed guidance.
-* Add unit and CLI smoke tests for remediation-plan contents and its no-change safety contract.
-* Audit SSH host private keys in /etc/ssh without following symlinks.
-* Require SSH host private keys to be regular files owned by root, readable by root, and inaccessible to group and other users.
-* Report missing host keys and incomplete directory inspection as unverified rather than passing.
-* Add fixture-based tests for secure and insecure SSH host-key metadata.
-* Correct SSH daemon detection to inspect the sshd process rather than the ssh service label.
-* Parse active PAM module-path fields exactly, ignoring comments, unrelated module names, and module-like arguments.
-* Treat installed-package record age as a maintenance heuristic instead of a confirmed security failure; detect future timestamps.
-* Distinguish absent service scripts from inaccessible or malformed service-script states.
-* Avoid reporting package database directory checks as passed when the directories cannot be verified.
-* Improve rule ID validation and reject empty identifiers.
-* Remove ANSI terminal escape sequences from structured finding evidence.
-* Add curated remediation guidance and manual references for selected high-impact audit rules.
-* Classify informational and not-applicable rule results explicitly while preserving unverified status for incomplete checks.
-* Add regression tests for finding classification, evidence sanitization, remediation metadata, and empty rule IDs.
-* Add opt-in system inventory collection through --inventory, independently of security audit rules.
-* Include OS, kernel, CPU, memory, packages, enabled rc.d scripts, account identifiers, mounts, and network interface metadata in JSON inventory output.
-* Support combined structured audit and inventory reports with --format=json --inventory.
-* Add fixture-based inventory tests and CLI smoke tests for standalone and combined output.
-* Add per-rule enable and disable controls through CLI options and configuration files.
-* Add minimum-severity filtering for structured findings, JSON, and SARIF reports.
-* Add strict rule configuration parsing and reject malformed or unsupported settings.
-* Add fixture tests and CLI smoke tests for rule overrides and severity filtering.
-* Add SARIF 2.1.0 reporting with deduplicated rule metadata and severity mapping.
-* Add --format=sarif for CI and code-scanning integrations while retaining JSON and text output.
-* Add unit and smoke tests for SARIF result filtering, levels, metadata, and report structure.
-* Add a structured finding model with stable rule IDs, severity, category, status, evidence, remediation, and references.
-* Replace marker-based summary counting with counters derived from structured findings.
-* Extend JSON output to schema version 2 with a complete findings array.
-* Add fixture tests for finding validation, status accounting, and JSON serialization.
-* Add --format=json for machine-readable audit summaries and automation-friendly exit codes.
-* Add summary counters for passed, failed, and unverified output markers, with JSON escaping and fixture-based tests.
-* Add smoke coverage for JSON output shape and exit status.
-* Add help and version command-line options and reject unknown options with exit code 2.
-* Add automatic terminal color detection with NO_COLOR and TERM=dumb support.
-* Add --color=auto|always|never and --no-color options for predictable redirected output.
-* Add smoke tests for CLI options and ANSI color behavior.
-* Expand effective OpenSSH hardening checks for root login, password authentication, empty passwords, public-key authentication, X11 forwarding, and authentication attempts.
-* Add kernel hardening checks for unprivileged BPF, perf events, and BPF JIT hardening when supported by the running kernel.
-* Add exact, case-insensitive configuration key/value parsing with duplicate-key ambiguity detection and fixture tests.
-* Add shell-free process execution with a fixed executable search path and bounded stdout capture.
-* Replace shell pipelines and interpolated commands in audit checks with direct argv execution or native file parsing.
-* Remove temporary-file listener discovery and treat command failures or truncated output as unverified.
-* Add real-process tests for exit status, missing executables, PATH hijacking resistance, literal shell metacharacters, and output truncation.
+* Add CLI system details, audit summaries, and secure JSON reports.
+* Add tests for CLI output, summary counts, and status handling.
+* Remove retired audit checks, configuration controls, and unused helpers.
+* Add user, SSH, trust-file, cron, account, log, and firewall audits.
+* Improve package, service, boot, kernel, authentication, filesystem, network, and logging checks.
+* Harden SSH host-key checks and parse effective sshd and PAM settings.
+* Parse security configuration safely; reject malformed, ambiguous, binary, and oversized records.
+* Bound inventory scans and external commands; terminate timed-out process groups.
+* Add optional system inventory and combined inventory/audit JSON output.
+* Add manual-only remediation plans; never apply changes to the system.
+* Add structured findings, stable rule IDs, remediation metadata, and JSON schema v2.
+* Add SARIF 2.1.0 output, severity filters, and strict rule configuration.
+* Add CLI help, version, color controls, and predictable exit codes.
+* Replace shell-based checks with bounded, shell-free process execution.
+* Fix firewall policy parsing and add regression coverage.
+* Improve build dependencies, x86/x64 targets, and sanitizer testing.
+* Sync build, version, CI, and release documentation.
+* Add Slackware 14.2/15.0 CI validation and GNU/Linux sanitizer tests.
+* Update README interface documentation and add a Slackware 15.0 CLI screenshot.
 -------------------------
-* Replace expanded-check stubs with full implementations for all 9 Slackware audit categories.
-* Major expansion of Slackware-specific security audits.
-* Package surface: slackpkg presence/config, package DB age, packages dir permissions.
-* rc.d model: enumerate enabled scripts, high-risk services, script permissions, rc.local/rc.M review.
-* Bootloader: LILO password+restricted, enhanced GRUB password detection, config file permissions.
-* Kernel: additional hardening sysctls (kptr_restrict, dmesg_restrict, ptrace_scope, rp_filter, syncookies, protected_hardlinks/symlinks, ASLR) and unwanted module checks.
-* Authentication: securetty, login.defs aging, PAM password quality, extra UID 0, empty passwords, shells hygiene, sudoers.
-* Filesystem: fstab secure options for tmp mounts, /tmp separation, hidepid, world-writable dirs.
-* Network: listening sockets on 0.0.0.0, tcp_wrappers, inetd/xinetd.
-* Logging: syslog remote reception review, /var/log permissions.
-* Misc: X11 -nolisten tcp, compiler presence, issue file leakage, legacy .rhosts/.netrc/hosts.equiv.
 
 slacksecchk 1.0.3.3 - 2025-10-18
--------------------------
-* Align project metadata with the application version.
-* Correct CI checkout and YAML lint ordering.
-* Make build and smoke-test responsibilities explicit.
-* Keep CI smoke tests from recursively scanning the runner host.
-* Correct build, install, and usage documentation.
-* Replace the invalid legacy checksum list with a reproducible checksum target.
+* Fix CI, build, and smoke-test workflows.
+* Improve install, usage, and checksum documentation.
 
 slacksecchk 1.0.2.2 - 2025-05-20
--------------------------
-* Improve E2E test.
-* Improve makefile config.
-* Cleanup.
+* Improve E2E tests and Makefile configuration.
+* Clean up project files.
 
 slacksecchk 1.0.0.1 - 2020-01-09
--------------------------
 * Initial release.
