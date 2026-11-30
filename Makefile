@@ -41,10 +41,10 @@ $(TARGET): $(OBJS) $(VERSION_FILE)
 	@echo "Linking executable..."
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -o $@ $(OBJS) $(LDFLAGS) $(ARCH_FLAGS)
 
-artifacts/%.o: src/%.c src/rules.h src/audit_utils.h src/security_audits.h $(VERSION_FILE)
+artifacts/%.o: src/%.c $(VERSION_FILE)
 	@mkdir -p artifacts
 	@echo "Compiling $<..."
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 
 $(INVENTORY_TEST): tests/test_system_inventory.c src/system_inventory.c src/system_inventory.h $(VERSION_FILE)
 	@mkdir -p artifacts
@@ -86,9 +86,22 @@ uninstall:
 	rm -f /usr/local/bin/slacksecchk
 
 checksums:
-	find . -type f -not -path './.git/*' -not -path './artifacts/*' -not -name 'Checksums.sha256' -print0 | sort -z | xargs -0 sha256sum > Checksums.sha256
+	find . \\
+		\\( -type d \\
+			\\( -name .git -o -name .idea -o -name .vscode -o -name .vs \\
+			   -o -name node_modules -o -name coverage -o -name .cache \\
+			   -o -name vendor -o -name __pycache__ -o -name bootstrap \\
+			   -o -name cache -o -name packages -o -name lua_modules \\
+			\\) -prune \\
+		\\) -o \\
+		\\( -type f -not -path './artifacts/*' -not -name 'Checksums.sha256' -print0 \\
+		\\) | sort -z | xargs -0 sha256sum > Checksums.sha256
 
 usage:
 	@echo "Usage: make [ARCH=native|x86|x64] [all | clean | test | checksums | install | uninstall | debug]"
+
+# Compiler-generated dependencies keep incremental builds correct without
+# forcing every source file to rebuild when an unrelated header changes.
+-include $(OBJS:.o=.d)
 
 .PHONY: all clean test checksums install uninstall debug usage
