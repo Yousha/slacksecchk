@@ -1,4 +1,10 @@
 slacksecchk 1.1.0.0 - Unreleased
+* Add user home security checks for home ownership/modes, .ssh permissions, and .rhosts, .netrc, and .forward files.
+* Audit cron and at scheduler directories, spool files, and allow/deny file ownership and permissions.
+* Validate account password-aging values, expired accounts, approved login shells, and additional UID 0 accounts.
+* Check ownership and permission limits on authentication, system, cron, login, and audit logs.
+* Correlate listening TCP/UDP sockets with nftables or IPv4/IPv6 iptables default input policies.
+* Add policy-helper tests and CLI smoke coverage for all five security audit groups.
 * Remove per-rule enable/disable controls, severity filtering, and INI rule-configuration support.
 * Use VERSION.txt as the single source of truth for the four-component application version.
 * Validate version metadata and inject it into the application during compilation.

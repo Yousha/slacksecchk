@@ -123,14 +123,12 @@ int main(int argc, char *argv[]) {
    /* Classic CIS-style checks */
    RUN_RULE("SSC-FILE-PERMISSIONS-PASSWD", "filesystem", check_file_permissions("/etc/passwd", 0644));
    RUN_RULE("SSC-FILE-PERMISSIONS-SHADOW", "filesystem", check_file_permissions("/etc/shadow", 0600));
-   RUN_RULE("SSC-LOG-FILES", "filesystem", check_log_files());
    RUN_RULE("SSC-PASSWORD-POLICY", "accounts", check_password_policy());
    RUN_RULE("SSC-SERVICE-SSH", "services", check_service("ssh"));
    RUN_RULE("SSC-SERVICE-FIREWALLD", "services", check_service("firewalld"));
    RUN_RULE("SSC-DISABLED-SERVICE-TELNET", "services", check_disabled_service("telnet"));
    RUN_RULE("SSC-DISABLED-SERVICE-VSFTPD", "services", check_disabled_service("vsftpd"));
    RUN_RULE("SSC-USER-PASSWORD-EXPIRATION", "accounts", check_user_password_expiration());
-   RUN_RULE("SSC-FIREWALL-RULES", "network", check_firewall_rules());
    RUN_RULE("SSC-AUDITD", "logging", check_auditd());
    RUN_RULE("SSC-ACCESS-CONTROL", "general", check_access_control());
    RUN_RULE("SSC-LOGGING", "logging", check_logging());
@@ -146,10 +144,10 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-SENSITIVE-COMMANDS", "system", check_sensitive_commands());
    RUN_RULE("SSC-PASSWORD-REUSE-POLICY", "accounts", check_password_reuse_policy());
    RUN_RULE("SSC-CRON-JOBS", "system", check_cron_jobs());
+   RUN_RULE("SSC-CRON-AT-PERMISSIONS", "system", check_cron_at_permissions());
    RUN_RULE("SSC-TIME-SYNCHRONIZATION", "system", check_time_synchronization());
    RUN_RULE("SSC-SELINUX-APPARMOR", "system", check_selinux_apparmor());
    RUN_RULE("SSC-USB-STORAGE", "system", check_usb_storage());
-   RUN_RULE("SSC-OPEN-PORTS", "network", check_open_ports());
    RUN_RULE("SSC-BOOTLOADER-PASSWORD", "boot", check_bootloader_password());
    RUN_RULE("SSC-SECURE-MOUNT-OPTIONS", "filesystem", check_secure_mount_options());
    RUN_RULE("SSC-ELILO-PASSWORD", "boot", check_elilo_password());
@@ -182,31 +180,29 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-UNWANTED-KERNEL-MODULES", "kernel", check_unwanted_kernel_modules());
    /* 5. Authentication & accounts */
    RUN_RULE("SSC-SECURETTY", "accounts", check_securetty());
-   RUN_RULE("SSC-LOGIN-DEFS", "accounts", check_login_defs());
    RUN_RULE("SSC-PAM-PASSWORD-QUALITY", "accounts", check_pam_password_quality());
-   RUN_RULE("SSC-UID0-USERS", "accounts", check_uid0_users());
    RUN_RULE("SSC-EMPTY-OR-LOCKED-SHELL-ACCOUNTS", "accounts", check_empty_or_locked_shell_accounts());
-   RUN_RULE("SSC-SHELLS-FILE", "accounts", check_shells_file());
    RUN_RULE("SSC-SUDO-CONFIG", "accounts", check_sudo_config());
    RUN_RULE("SSC-SSH-EFFECTIVE-CONFIG", "accounts", check_ssh_effective_config());
    RUN_RULE("SSC-SSH-HOST-KEY-PERMISSIONS", "accounts", check_ssh_host_key_permissions());
+   RUN_RULE("SSC-USER-HOME-SECURITY", "accounts", check_user_home_security());
+   RUN_RULE("SSC-ACCOUNT-AGING-SHELL-POLICY", "accounts", check_account_aging_shell_policy());
    /* 6. Filesystem & mounts */
    RUN_RULE("SSC-FSTAB-SECURE-OPTIONS", "filesystem", check_fstab_secure_options());
    RUN_RULE("SSC-TMP-SEPARATION", "filesystem", check_tmp_separation());
    RUN_RULE("SSC-PROC-HIDEPID", "filesystem", check_proc_hidepid());
    RUN_RULE("SSC-UNEXPECTED-WORLD-WRITABLE-DIRS", "filesystem", check_unexpected_world_writable_dirs());
    /* 7. Network & listening services */
-   RUN_RULE("SSC-LISTENING-SERVICES", "services", check_listening_services());
+   RUN_RULE("SSC-FIREWALL-SERVICE-EXPOSURE", "network", check_firewall_service_exposure());
    RUN_RULE("SSC-TCP-WRAPPERS", "network", check_tcp_wrappers());
    RUN_RULE("SSC-INETD-XINETD", "services", check_inetd_xinetd());
    /* 8. Logging & integrity */
    RUN_RULE("SSC-SYSLOG-REMOTE", "logging", check_syslog_remote());
-   RUN_RULE("SSC-VAR-LOG-PERMISSIONS", "logging", check_var_log_permissions());
+   RUN_RULE("SSC-SENSITIVE-LOG-PERMISSIONS", "logging", check_sensitive_log_permissions());
    /* 9. Misc high-signal */
    RUN_RULE("SSC-X11-NOLISTEN", "general", check_x11_nolisten());
    RUN_RULE("SSC-COMPILER-TOOLCHAINS", "system", check_compiler_toolchains());
    RUN_RULE("SSC-ISSUE-FILES", "system", check_issue_files());
-   RUN_RULE("SSC-LEGACY-TRUST-FILES", "system", check_legacy_trust_files());
    if (remediation_plan_requested) {
       if (audit_write_remediation_plan(stdout, SLACKSECCHK_VERSION) != 0)
          return 2;
