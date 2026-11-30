@@ -91,17 +91,18 @@ uninstall:
 	rm -f /usr/local/bin/slacksecchk
 
 checksums:
-	find . \\
-		\\( -type d \\
-			\\( -name .git -o -name .idea -o -name .vscode -o -name .vs \\
-			   -o -name node_modules -o -name coverage -o -name .cache \\
-			   -o -name vendor -o -name __pycache__ -o -name bootstrap \\
-			   -o -name cache -o -name packages -o -name lua_modules \\
-			\\) -prune \\
-		\\) -o \\
-		\\( -type f -not -path './artifacts/*' -not -name 'Checksums.sha256' -print0 \\
-		\\) | sort -z | xargs -0 sha256sum > Checksums.sha256
-
+	find . \
+		\( -type d \
+			\( -name .git -o -name .idea -o -name .vscode -o -name .vs \
+			   -o -name artifacts -o -name node_modules -o -name coverage \
+			   -o -name .cache -o -name vendor -o -name __pycache__ \
+			   -o -name bootstrap -o -name cache -o -name packages \
+			   -o -name lua_modules \
+			\) -prune \
+		\) -o \
+		\( -type f -not -name '.DS_Store' -not -name 'Thumbs.db' \
+		   -not -name 'Checksums.sha256' -print0 \
+		\) | sort -z | xargs -0 sha256sum > Checksums.sha256
 usage:
 	@echo "Usage: make [ARCH=native|x86|x64] [all | clean | test | test-sanitize | checksums | install | uninstall | debug]"
 
