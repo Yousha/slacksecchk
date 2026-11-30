@@ -730,40 +730,6 @@ int audit_pam_has_module(FILE *stream, const char *module) {
     return status == 0 ? 0 : -1;
 }
 
-int audit_hosts_deny_all(FILE *stream) {
-    if (stream == NULL)
-        return -1;
-
-    char line[1024];
-    int status;
-    while ((status = audit_read_config_line(stream, line, sizeof(line))) == 1) {
-        char *comment = strchr(line, '#');
-        if (comment != NULL)
-            *comment = '\0';
-        char *active = audit_trim(line);
-        if (*active == '\0')
-            continue;
-
-        char *colon = strchr(active, ':');
-        if (colon == NULL)
-            continue;
-        *colon = '\0';
-
-        char *service = audit_trim(active);
-        char *clients = audit_trim(colon + 1);
-        if (strcmp(service, "ALL") != 0)
-            continue;
-
-        char *end = clients;
-        while (*end != '\0' && !isspace((unsigned char)*end) && *end != ',')
-            end++;
-        if ((size_t)(end - clients) == 3 && strncmp(clients, "ALL", 3) == 0 &&
-            *end == '\0')
-            return 1;
-    }
-    return status == 0 ? 0 : -1;
-}
-
 int audit_shadow_has_empty_password(FILE *stream) {
     if (stream == NULL)
         return -1;
