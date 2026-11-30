@@ -2,10 +2,12 @@
 
 set -euo pipefail
 
-BINARY="./artifacts/slacksecchk"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BINARY="$REPO_ROOT/artifacts/slacksecchk"
 TEST_DIR="$(mktemp -d)"
 OUTPUT="$TEST_DIR/output.txt"
 trap 'rm -rf "$TEST_DIR"' EXIT
+cd "$TEST_DIR"
 
 if [[ ! -x "$BINARY" ]]; then
     echo "Test setup error: $BINARY is missing or not executable. Run 'make' first." >&2
@@ -248,6 +250,76 @@ else
     cat "$OUTPUT"
     exit 1
 fi
+
+# Verify the Classic Unix CLI header and summary are present in text output.
+for required_text in \
+    "Slackware Security Configuration Checker" \
+    "System Information" \
+    "Hostname:" \
+    "Distribution:" \
+    "Kernel:" \
+    "Architecture:" \
+    "Scan started:" \
+    "Audit Summary" \
+    "Total checks:" \
+    "Passed:" \
+    "Warnings:" \
+    "Failures:" \
+    "Skipped:" \
+    "Execution errors:" \
+    "Audit duration:" \
+    "Final status:" \
+    "Report files:" \
+    "JSON: ./slacksecchk-report.json"; do
+    if ! grep -Fq "$required_text" "$OUTPUT"; then
+        echo "FAIL - expected text UI element missing: $required_text"
+        cat "$OUTPUT"
+        exit 1
+    fi
+done
+echo "PASS - text output includes system information and audit summary"
+
+if [[ ! -f "./slacksecchk-report.json" ]] ||
+   [[ "$(stat -c '%a' "./slacksecchk-report.json")" != "600" ]] ||
+   ! grep -Fq '"schema_version":2' "./slacksecchk-report.json" ||
+   ! grep -Fq '"findings":[' "./slacksecchk-report.json"; then
+    echo "FAIL - text-mode JSON report was not safely generated"
+    ls -l "./slacksecchk-report.json" 2>/dev/null || true
+    exit 1
+fi
+echo "PASS - text-mode JSON report is valid and owner-only"
+
+# A pre-existing symlink at the report path must never be followed.
+printf '%s\n' 'preserve-this-file' > "./report-target.txt"
+rm -f "./slacksecchk-report.json"
+ln -s "./report-target.txt" "./slacksecchk-report.json"
+symlink_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" >"$OUTPUT" 2>&1 || symlink_status=$?
+if [[ $symlink_status -ne 0 ]] ||
+   ! grep -Fq 'JSON: Unavailable' "$OUTPUT" ||
+   ! grep -Fxq 'preserve-this-file' "./report-target.txt"; then
+    echo "FAIL - report writer followed or damaged a symlink"
+    cat "$OUTPUT"
+    exit 1
+fi
+rm -f "./slacksecchk-report.json" "./report-target.txt"
+echo "PASS - JSON report writer rejects symlink destinations"
+
+# A hard-linked report destination must not truncate another file.
+printf '%s\n' 'preserve-hardlink-target' > "./hardlink-target.txt"
+ln "./hardlink-target.txt" "./slacksecchk-report.json"
+hardlink_status=0
+SLACKSECCHK_TEST_MODE=1 "$BINARY" >"$OUTPUT" 2>&1 || hardlink_status=$?
+if [[ $hardlink_status -ne 0 ]] ||
+   ! grep -Fq 'JSON: Unavailable' "$OUTPUT" ||
+   ! grep -Fxq 'preserve-hardlink-target' "./hardlink-target.txt"; then
+    echo "FAIL - report writer damaged a hard-linked file"
+    cat "$OUTPUT"
+    exit 1
+fi
+rm -f "./slacksecchk-report.json" "./hardlink-target.txt"
+echo "PASS - JSON report writer rejects hard-linked destinations"
+
 for removed_check in \
     '[Slackware] Checking for compilers...' \
     '[Slackware] Checking tcp_wrappers...' \

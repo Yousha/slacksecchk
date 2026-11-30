@@ -15,8 +15,16 @@
  * Link: http://yousha.blog.ir
  */
 
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <time.h>
+#include <sys/utsname.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include "cli_output.h"
 #include "rules.h"
 #include "audit_utils.h"
 #include "system_inventory.h"
@@ -30,6 +38,85 @@
 #ifndef SLACKSECCHK_VERSION
 #error "SLACKSECCHK_VERSION must be supplied by the Makefile from VERSION.txt"
 #endif
+
+#define SLACKSECCHK_JSON_REPORT "./slacksecchk-report.json"
+
+static void collect_system_information(char *hostname, size_t hostname_size,
+                                        char *distribution, size_t distribution_size,
+                                        char *kernel, size_t kernel_size,
+                                        char *architecture, size_t architecture_size,
+                                        char *scan_started, size_t scan_started_size,
+                                        time_t scan_start) {
+   struct utsname system_info;
+   if (gethostname(hostname, hostname_size) != 0)
+      snprintf(hostname, hostname_size, "Unknown");
+   hostname[hostname_size - 1] = '\0';
+
+   FILE *version_file = fopen("/etc/slackware-version", "r");
+   if (version_file != NULL) {
+      if (fgets(distribution, (int)distribution_size, version_file) == NULL)
+         snprintf(distribution, distribution_size, "Unknown");
+      fclose(version_file);
+      distribution[strcspn(distribution, "\r\n")] = '\0';
+      if (distribution[0] == '\0')
+         snprintf(distribution, distribution_size, "Unknown");
+   } else {
+      snprintf(distribution, distribution_size, "Unknown");
+   }
+
+   if (uname(&system_info) == 0) {
+      snprintf(kernel, kernel_size, "%s", system_info.release);
+      snprintf(architecture, architecture_size, "%s", system_info.machine);
+   } else {
+      snprintf(kernel, kernel_size, "Unknown");
+      snprintf(architecture, architecture_size, "Unknown");
+   }
+
+   struct tm local_start;
+   if (localtime_r(&scan_start, &local_start) == NULL ||
+       strftime(scan_started, scan_started_size, "%Y-%m-%d %H:%M:%S", &local_start) == 0)
+      snprintf(scan_started, scan_started_size, "Unknown");
+}
+
+static double scan_elapsed_seconds(const struct timespec *start, int start_valid,
+                                   time_t wall_start) {
+   struct timespec finish;
+   if (start_valid && clock_gettime(CLOCK_MONOTONIC, &finish) == 0) {
+      double seconds = (double)(finish.tv_sec - start->tv_sec);
+      seconds += (double)(finish.tv_nsec - start->tv_nsec) / 1000000000.0;
+      return seconds >= 0.0 ? seconds : 0.0;
+   }
+   double elapsed = difftime(time(NULL), wall_start);
+   return elapsed >= 0.0 ? elapsed : 0.0;
+}
+
+static int write_json_report_file(const char *path) {
+   if (path == NULL || path[0] == '\0')
+      return -1;
+
+   int descriptor = open(path, O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0600);
+   if (descriptor < 0)
+      return -1;
+
+   struct stat status;
+   if (fstat(descriptor, &status) != 0 || !S_ISREG(status.st_mode) || status.st_nlink != 1 ||
+       fchmod(descriptor, 0600) != 0 || ftruncate(descriptor, 0) != 0 ||
+       lseek(descriptor, 0, SEEK_SET) < 0) {
+      close(descriptor);
+      return -1;
+   }
+
+   FILE *stream = fdopen(descriptor, "w");
+   if (stream == NULL) {
+      close(descriptor);
+      return -1;
+   }
+
+   int result = audit_write_json_summary(stream, SLACKSECCHK_VERSION);
+   if (fclose(stream) != 0)
+      result = -1;
+   return result;
+}
 
 static void print_usage(FILE *stream) {
    fprintf(stream,
@@ -116,8 +203,28 @@ int main(int argc, char *argv[]) {
    audit_set_json_output(output_format != 0 || remediation_plan_requested);
    audit_set_inventory_output(inventory_requested);
    audit_set_color_mode(color_mode);
-   printf("\n");
-   printf("slacksecchk %s\n", SLACKSECCHK_VERSION);
+
+   time_t scan_start_wall = time(NULL);
+   struct timespec scan_start_monotonic;
+   int monotonic_start_valid = clock_gettime(CLOCK_MONOTONIC, &scan_start_monotonic) == 0;
+
+   if (output_format == 0 && !remediation_plan_requested) {
+      char hostname[256];
+      char distribution[256];
+      char kernel[128];
+      char architecture[64];
+      char scan_started[32];
+      collect_system_information(hostname, sizeof(hostname), distribution, sizeof(distribution),
+                                 kernel, sizeof(kernel), architecture, sizeof(architecture),
+                                 scan_started, sizeof(scan_started), scan_start_wall);
+      printf("\n");
+      printf("slacksecchk %s\n", SLACKSECCHK_VERSION);
+      printf("Slackware Security Configuration Checker\n\n");
+      if (audit_cli_write_system_information(stdout, hostname, distribution, kernel,
+                                             architecture, scan_started) != 0)
+         return 2;
+      printf("\n");
+   }
    printf("slacksecchk: Auditing system security...\n");
 
    /* Classic CIS-style checks */
@@ -210,5 +317,20 @@ int main(int argc, char *argv[]) {
    printf("\n");
    printf("slacksecchk: Audit has finished.\n");
    printf("\n");
+
+   if (output_format == 0 && !remediation_plan_requested) {
+      audit_cli_summary_t cli_summary;
+      audit_cli_collect_summary(&cli_summary);
+      double duration = scan_elapsed_seconds(&scan_start_monotonic,
+                                             monotonic_start_valid, scan_start_wall);
+      const char *report_path = SLACKSECCHK_JSON_REPORT;
+      if (write_json_report_file(SLACKSECCHK_JSON_REPORT) != 0) {
+         fprintf(stderr, "slacksecchk: unable to write JSON report: %s\n",
+                 SLACKSECCHK_JSON_REPORT);
+         report_path = "Unavailable";
+      }
+      if (audit_cli_write_summary(stdout, &cli_summary, duration, report_path) != 0)
+         return 2;
+   }
    return 0;
 }

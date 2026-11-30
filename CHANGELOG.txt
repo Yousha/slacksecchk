@@ -1,4 +1,8 @@
 slacksecchk 1.1.0.0 - Unreleased
+* Add a Classic Unix CLI system-information header with host, distribution, kernel, architecture, and scan start time.
+* Add an audit summary footer with result counts, execution errors, elapsed time, final status, and JSON report location.
+* Generate the default JSON report with owner-only permissions; reject symlink and hard-link report destinations.
+* Add unit and CLI smoke tests for system metadata formatting, status aggregation, final-status precedence, and text output.
 * Remove compiler toolchain, tcp_wrappers, LILO password, USB storage, firewalld, auditd, and legacy logging-configuration checks.
 * Remove high-risk rc.d service, SUID/SGID file, world-writable file, legacy SSH configuration, and password-reuse checks.
 * Remove the now-unused hosts.deny parser and obsolete remediation guidance for retired checks.
