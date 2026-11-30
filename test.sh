@@ -260,7 +260,8 @@ for removed_check in \
     '[CIS] Checking for SUID/SGID files...' \
     '[CIS] Checking for world-writable files...' \
     '[CIS] Checking SSH configuration...' \
-    '[CIS] Checking password reuse policy...'; do
+    '[CIS] Checking password reuse policy...' \
+    'usb_storage'; do
     if grep -Fq "$removed_check" "$OUTPUT"; then
         echo "FAIL - removed check is still displayed: $removed_check"
         exit 1
