@@ -25,7 +25,9 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 
 ## Screenshots
 
-![SlackSecChk screenshot](resources/images/screenshots/1.png)
+![SlackSecChk CLI screenshot captured on Slackware 15.0 x64](resources/images/screenshots/2.svg)
+
+*Captured from a test-mode run of SlackSecChk 1.1.0.0 inside a Slackware 15.0 x64 environment.*
 
 ## Build
 
@@ -82,6 +84,27 @@ Useful Make targets:
 | `--remediation-plan` | Emit a JSON dry-run plan containing reviewed recommendations for failed findings. It never changes system files or service state. |
 
 Automatic color detection also respects `NO_COLOR` and `TERM=dumb`. Unknown options print usage information and return exit code `2`.
+
+### Default text interface
+
+The default text mode prints a system-information header before the audit. It includes the hostname, Slackware release (read from `/etc/slackware-version`), kernel release, machine architecture, and local scan start time.
+
+After the checks finish, the summary reports:
+
+| Field | Meaning |
+| --- | --- |
+| Total checks | Number of structured findings collected. |
+| Passed | `PASS` and informational (`INFO`) findings. |
+| Warnings | Findings with `WARN` status. |
+| Failures | Findings with `FAIL` status. |
+| Skipped | Checks reported as not applicable. |
+| Execution errors | Checks that could not complete because of an execution or verification error. |
+| Audit duration | Elapsed scan time measured with a monotonic clock when available. |
+| Final status | `FAILURE` if any check failed; otherwise `ERROR` if an execution error occurred; otherwise `WARNING` if warnings exist; otherwise `SUCCESS`. |
+
+Text mode also writes a structured JSON report to `./slacksecchk-report.json` in the current working directory. The file is created with owner-only permissions (`0600`). Existing symlink and hard-link destinations are rejected. If the report cannot be written, the summary displays the JSON path as unavailable.
+
+The explicit `--format=json` and `--format=sarif` modes remain machine-readable stdout output and do not use the text interface or its automatic report-file path.
 
 The default text interface displays system information before the audit and a result summary afterward. It also writes `./slacksecchk-report.json` in the current working directory with owner-only permissions (`0600`). Existing symlink or hard-linked destinations are rejected. `--format=json` and `--format=sarif` continue to write their reports to standard output.
 
