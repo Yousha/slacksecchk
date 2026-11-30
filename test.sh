@@ -253,7 +253,7 @@ for removed_check in \
     '[Slackware] Checking tcp_wrappers...' \
     '[Slackware] Checking LILO password...' \
     '[CIS] Checking USB storage devices...' \
-    '[CIS] Checking if service 'firewalld' is running...' \
+    "[CIS] Checking if service 'firewalld' is running..." \
     '[CIS] Checking audit logging...' \
     '[CIS] Checking logging configurations...' \
     '[Slackware] Checking high-risk rc.d scripts...' \
