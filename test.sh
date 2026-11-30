@@ -2,10 +2,12 @@
 
 set -euo pipefail
 
-BINARY="./artifacts/slacksecchk"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BINARY="$REPO_ROOT/artifacts/slacksecchk"
 TEST_DIR="$(mktemp -d)"
 OUTPUT="$TEST_DIR/output.txt"
 trap 'rm -rf "$TEST_DIR"' EXIT
+cd "$TEST_DIR"
 
 if [[ ! -x "$BINARY" ]]; then
     echo "Test setup error: $BINARY is missing or not executable. Run 'make' first." >&2
@@ -276,6 +278,16 @@ for required_text in \
     fi
 done
 echo "PASS - text output includes system information and audit summary"
+
+if [[ ! -f "./slacksecchk-report.json" ]] ||
+   [[ "$(stat -c '%a' "./slacksecchk-report.json")" != "600" ]] ||
+   ! grep -Fq '"schema_version":2' "./slacksecchk-report.json" ||
+   ! grep -Fq '"findings":[' "./slacksecchk-report.json"; then
+    echo "FAIL - text-mode JSON report was not safely generated"
+    ls -l "./slacksecchk-report.json" 2>/dev/null || true
+    exit 1
+fi
+echo "PASS - text-mode JSON report is valid and owner-only"
 
 for removed_check in \
     '[Slackware] Checking for compilers...' \
