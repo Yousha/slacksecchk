@@ -15,6 +15,7 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 - Reviews effective OpenSSH daemon settings, SSH host private-key ownership and permissions, and additional kernel attack-surface sysctls when exposed by the running kernel.
 - Bounds external audit commands with a 30-second default timeout and terminates their process groups when they exceed it.
 - Assigns stable rule IDs and records structured findings with status, severity, category, evidence, remediation, and reference fields.
+- Displays system metadata and a structured audit summary in text mode, and writes a permission-restricted JSON report.
 - Audits user home and SSH directory permissions, legacy trust files, cron/at spool permissions, account aging and login shells, sensitive log ownership and modes, and firewall input policy against listening services.
 
 ## Requirements
@@ -28,6 +29,8 @@ SlackSecChk is a C-based security-audit utility for Slackware Linux. It checks a
 ![SlackSecChk CLI screenshot captured on Slackware 15.0 x64](resources/images/screenshots/2.svg)
 
 *Captured from a test-mode run of SlackSecChk 1.1.0.0 inside a Slackware 15.0 x64 environment.*
+
+*The findings shown are from the disposable CI container and are illustrative, not a production-system audit.*
 
 ## Build
 
