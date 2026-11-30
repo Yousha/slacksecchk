@@ -218,8 +218,8 @@ echo "PASS - SARIF rejects inventory option"
 
 # Removed rule-management and INI options must no longer be accepted.
 for removed_option in \
-    "--enable-rule=SSC-SSH-CONFIG" \
-    "--disable-rule=SSC-SSH-CONFIG" \
+    "--enable-rule=SSC-SSH-EFFECTIVE-CONFIG" \
+    "--disable-rule=SSC-SSH-EFFECTIVE-CONFIG" \
     "--config=/dev/null" \
     "--min-severity=HIGH"; do
     if "$BINARY" "$removed_option" >"$OUTPUT" 2>&1; then
