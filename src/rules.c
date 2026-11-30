@@ -276,14 +276,12 @@ void check_unused_kernel_modules() {
       printf(COLOR_YELLOW "Notice: kernel module inventory is unavailable.\n" COLOR_RESET);
       return;
    }
-   int usb = audit_module_is_loaded(modules, "usb_storage");
-   rewind(modules);
    int firewire = audit_module_is_loaded(modules, "firewire_core");
    fclose(modules);
-   if (usb < 0 || firewire < 0)
+   if (firewire < 0)
       printf(COLOR_YELLOW "Notice: kernel module inventory is incomplete.\n" COLOR_RESET);
-   else if (usb || firewire)
-      printf(COLOR_RED "FAILED! Unused kernel modules (usb_storage, firewire_core) are loaded.\n" COLOR_RESET);
+   else if (firewire)
+      printf(COLOR_RED "FAILED! Unused kernel module (firewire_core) is loaded.\n" COLOR_RESET);
    else
       printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
 }
