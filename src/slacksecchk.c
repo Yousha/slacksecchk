@@ -99,7 +99,7 @@ static int write_json_report_file(const char *path) {
       return -1;
 
    struct stat status;
-   if (fstat(descriptor, &status) != 0 || !S_ISREG(status.st_mode) ||
+   if (fstat(descriptor, &status) != 0 || !S_ISREG(status.st_mode) || status.st_nlink != 1 ||
        fchmod(descriptor, 0600) != 0 || ftruncate(descriptor, 0) != 0 ||
        lseek(descriptor, 0, SEEK_SET) < 0) {
       close(descriptor);
@@ -325,7 +325,7 @@ int main(int argc, char *argv[]) {
                                              monotonic_start_valid, scan_start_wall);
       const char *report_path = SLACKSECCHK_JSON_REPORT;
       if (write_json_report_file(SLACKSECCHK_JSON_REPORT) != 0) {
-         fprintf(stderr, "slacksecchk: unable to write JSON report: %s\\n",
+         fprintf(stderr, "slacksecchk: unable to write JSON report: %s\n",
                  SLACKSECCHK_JSON_REPORT);
          report_path = "Unavailable";
       }
