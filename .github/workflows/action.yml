@@ -120,6 +120,10 @@ jobs:
         run: |
           make clean
           make test
+      - name: Install SVG renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y librsvg2-bin
       - name: Run CLI and render screenshot
         run: |
           set -eu
@@ -154,11 +158,14 @@ jobs:
           </svg>'''
           Path("slacksecchk-ui.svg").write_text(svg)
           PY
+          rsvg-convert -o slacksecchk-ui.png slacksecchk-ui.svg
+          cp slacksecchk-ui.txt slacksecchk-ui.svg slacksecchk-ui.png "$GITHUB_WORKSPACE/"
       - name: Upload CLI screenshot
         uses: actions/upload-artifact@v4
         with:
           name: slacksecchk-cli-screenshot
           path: |
+            slacksecchk-ui.png
             slacksecchk-ui.svg
             slacksecchk-ui.txt
           if-no-files-found: error
