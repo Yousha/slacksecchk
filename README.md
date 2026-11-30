@@ -61,6 +61,7 @@ Useful Make targets:
 | `make debug` | Clean and build with debug symbols. |
 | `make clean` | Remove generated build files. |
 | `make test` | Build and run fixture-based unit tests plus the isolated smoke test. |
+| `make test-sanitize` | Clean, rebuild, and run all tests with AddressSanitizer and UndefinedBehaviorSanitizer. |
 | `make checksums` | Generate a fresh `Checksums.sha256` manifest for the working tree. |
 | `sudo make install` | Install to `/usr/local/bin/slacksecchk` (requires root privileges). |
 | `sudo make uninstall` | Remove the installed executable (requires root privileges). |
