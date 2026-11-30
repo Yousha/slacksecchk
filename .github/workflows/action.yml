@@ -96,3 +96,15 @@ jobs:
           make checksums
           sha256sum -c Checksums.sha256
           rm -f Checksums.sha256
+
+  sanitizers:
+    name: GNU/Linux x64 sanitizer tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Run AddressSanitizer and UndefinedBehaviorSanitizer tests
+        run: |
+          make clean
+          make test-sanitize ARCH=x64

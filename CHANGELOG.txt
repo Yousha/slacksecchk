@@ -1,4 +1,11 @@
 slacksecchk 1.1.0.0 - Unreleased
+* Generate compiler dependency files for accurate, faster incremental rebuilds.
+* Add an optional AddressSanitizer and UndefinedBehaviorSanitizer test target.
+* Run the sanitizer test suite as a dedicated GNU/Linux x64 CI job.
+* Consolidate duplicate audit-rule registration smoke execution into the primary JSON validation run.
+* Restrict iptables default-policy parsing to the filter table to avoid NAT-chain false positives.
+* Add regression coverage for NAT INPUT policies and conflicting IPv4/IPv6 filter defaults.
+* Exclude generated, dependency, cache, and editor metadata directories from checksum manifests.
 * Add user home security checks for home ownership/modes, .ssh permissions, and .rhosts, .netrc, and .forward files.
 * Audit cron and at scheduler directories, spool files, and allow/deny file ownership and permissions.
 * Validate account password-aging values, expired accounts, approved login shells, and additional UID 0 accounts.

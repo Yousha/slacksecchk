@@ -41,10 +41,10 @@ $(TARGET): $(OBJS) $(VERSION_FILE)
 	@echo "Linking executable..."
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -o $@ $(OBJS) $(LDFLAGS) $(ARCH_FLAGS)
 
-artifacts/%.o: src/%.c src/rules.h src/audit_utils.h src/security_audits.h $(VERSION_FILE)
+artifacts/%.o: src/%.c $(VERSION_FILE)
 	@mkdir -p artifacts
 	@echo "Compiling $<..."
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 
 $(INVENTORY_TEST): tests/test_system_inventory.c src/system_inventory.c src/system_inventory.h $(VERSION_FILE)
 	@mkdir -p artifacts
@@ -77,6 +77,11 @@ test: $(TARGET) $(UNIT_TEST) $(INVENTORY_TEST) $(SECURITY_TEST)
 	@echo "Running smoke tests..."
 	bash ./test.sh
 
+# Optional memory/undefined-behavior validation for the full test suite.
+test-sanitize:
+	$(MAKE) clean
+	$(MAKE) CFLAGS="-Wall -Wextra -O1 -g -std=c99 -fsanitize=address,undefined -fno-omit-frame-pointer" LDFLAGS="$(LDFLAGS) -fsanitize=address,undefined" test
+
 install: $(TARGET)
 	@echo "Installing binary..."
 	install -D -m 0755 $(TARGET) /usr/local/bin/slacksecchk
@@ -86,9 +91,23 @@ uninstall:
 	rm -f /usr/local/bin/slacksecchk
 
 checksums:
-	find . -type f -not -path './.git/*' -not -path './artifacts/*' -not -name 'Checksums.sha256' -print0 | sort -z | xargs -0 sha256sum > Checksums.sha256
-
+	find . \
+		\( -type d \
+			\( -name .git -o -name .idea -o -name .vscode -o -name .vs \
+			   -o -name artifacts -o -name node_modules -o -name coverage \
+			   -o -name .cache -o -name vendor -o -name __pycache__ \
+			   -o -name bootstrap -o -name cache -o -name packages \
+			   -o -name lua_modules \
+			\) -prune \
+		\) -o \
+		\( -type f -not -name '.DS_Store' -not -name 'Thumbs.db' \
+		   -not -name 'Checksums.sha256' -print0 \
+		\) | sort -z | xargs -0 sha256sum > Checksums.sha256
 usage:
-	@echo "Usage: make [ARCH=native|x86|x64] [all | clean | test | checksums | install | uninstall | debug]"
+	@echo "Usage: make [ARCH=native|x86|x64] [all | clean | test | test-sanitize | checksums | install | uninstall | debug]"
 
-.PHONY: all clean test checksums install uninstall debug usage
+# Compiler-generated dependencies keep incremental builds correct without
+# forcing every source file to rebuild when an unrelated header changes.
+-include $(OBJS:.o=.d)
+
+.PHONY: all clean test test-sanitize checksums install uninstall debug usage
