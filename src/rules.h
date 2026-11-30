@@ -11,24 +11,17 @@ void check_service(const char *service_name);
 void check_disabled_service(const char *service_name);
 void check_user_password_expiration();
 void check_firewall_rules();
-void check_auditd();
 void check_access_control();
-void check_logging();
 void check_services();
 void check_unnecessary_packages();
 void check_umask_settings();
 void check_core_dumps();
-void check_ssh_config();
-void check_world_writable_files();
-void check_suid_sgid_files();
 void check_empty_passwords();
 void check_unused_kernel_modules();
 void check_sensitive_commands();
-void check_password_reuse_policy();
 void check_cron_jobs();
 void check_time_synchronization();
 void check_selinux_apparmor();
-void check_usb_storage();
 void check_open_ports();
 void check_bootloader_password();
 void check_secure_mount_options();
@@ -52,12 +45,10 @@ void check_packages_dir_permissions();
 
 // 2. rc.d service model
 void check_rc_d_enabled_services();
-void check_high_risk_rc_services();
 void check_rc_script_permissions();
 void check_rc_local_and_M();
 
 // 3. Bootloader expansions
-void check_lilo_password();
 void check_grub_password_enhanced();
 void check_bootloader_config_permissions();
 
@@ -83,7 +74,6 @@ void check_unexpected_world_writable_dirs();
 
 // 7. Network & listening services
 void check_listening_services();
-void check_tcp_wrappers();
 void check_inetd_xinetd();
 
 // 8. Logging & integrity
@@ -92,7 +82,6 @@ void check_var_log_permissions();
 
 // 9. Misc high-signal
 void check_x11_nolisten();
-void check_compiler_toolchains();
 void check_issue_files();
 void check_legacy_trust_files();
 
