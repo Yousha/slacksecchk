@@ -161,43 +161,10 @@ void check_firewall_rules(void) {
       printf(COLOR_RED "FAILED! No INPUT or FORWARD rules were found.\n" COLOR_RESET);
 }
 
-void check_auditd() {
-   printf("\n[CIS] Checking audit logging... ");
-   const char *argv[] = {"service", "auditd", "status", NULL};
-   int status = audit_run_command(argv, 1);
-   if (status == 126 || status == 127 || status < 0) {
-      printf(COLOR_YELLOW "Notice: auditd status could not be queried (exit %d).\n" COLOR_RESET, status);
-   } else if (status != 0) {
-      printf(COLOR_RED "FAILED! auditd is not running.\n" COLOR_RESET);
-   } else {
-      printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
-   }
-}
-
 void check_access_control() {
    check_file_permissions("/etc", 0755);
    check_file_permissions("/root", 0700);
    check_file_permissions("/home", 0755);
-}
-
-void check_logging() {
-   printf("\n[CIS] Checking logging configurations... ");
-   const char *rsyslog_argv[] = {"service", "rsyslog", "status", NULL};
-   const char *syslogng_argv[] = {"service", "syslog-ng", "status", NULL};
-   int rsyslog_status = audit_run_command(rsyslog_argv, 1);
-   int syslogng_status = rsyslog_status == 0 ? 0 : audit_run_command(syslogng_argv, 1);
-   if (rsyslog_status != 0 && syslogng_status != 0) {
-      printf(COLOR_YELLOW "Notice: no logging service could be verified (rsyslog=%d, syslog-ng=%d).\n" COLOR_RESET,
-             rsyslog_status, syslogng_status);
-   } else {
-      printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
-   }
-   printf("\n[CIS] Checking log rotation is configured...");
-   if (access("/etc/logrotate.conf", F_OK) != 0) {
-      printf(COLOR_YELLOW "Notice: Log rotation configuration not found.\n" COLOR_RESET);
-   } else {
-      printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
-   }
 }
 
 void check_services() {
@@ -285,82 +252,6 @@ void check_core_dumps() {
    }
 }
 
-void check_ssh_config() {
-   printf("\n[CIS] Checking SSH configuration... ");
-   FILE *file = fopen("/etc/ssh/sshd_config", "r");
-   if (file == NULL) {
-      printf(COLOR_YELLOW "Error: Unable to access /etc/ssh/sshd_config\n" COLOR_RESET);
-      return;
-   }
-   char line[256];
-   int root_login_disabled = 0, protocol_2_enabled = 0;
-   while (fgets(line, sizeof(line), file)) {
-      if (strstr(line, "PermitRootLogin no")) root_login_disabled = 1;
-      if (strstr(line, "Protocol 2")) protocol_2_enabled = 1;
-   }
-   fclose(file);
-   if (root_login_disabled && protocol_2_enabled) {
-      printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
-   } else {
-      printf(COLOR_RED "FAILED! SSH is not configured securely.\n" COLOR_RESET);
-   }
-}
-
-static int scan_permission_tree(const char *path, dev_t device, int scan_world_writable,
-                                int *matches, int *errors) {
-   struct stat st;
-   if (lstat(path, &st) != 0) { (*errors)++; return -1; }
-   if (st.st_dev != device || S_ISLNK(st.st_mode)) return 0;
-   if (S_ISREG(st.st_mode)) {
-      int match = scan_world_writable ? ((st.st_mode & S_IWOTH) != 0)
-                                     : ((st.st_mode & (S_ISUID | S_ISGID)) != 0);
-      if (match) { printf(COLOR_RED "  FAILED! %s\n" COLOR_RESET, path); (*matches)++; }
-      return 0;
-   }
-   if (!S_ISDIR(st.st_mode)) return 0;
-   DIR *dir = opendir(path);
-   if (!dir) { (*errors)++; return -1; }
-   struct dirent *entry;
-   while ((entry = readdir(dir)) != NULL) {
-      if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")) continue;
-      char child[PATH_MAX];
-      int n = snprintf(child, sizeof(child), "%s/%s", path, entry->d_name);
-      if (n < 0 || (size_t)n >= sizeof(child)) { (*errors)++; continue; }
-      scan_permission_tree(child, device, scan_world_writable, matches, errors);
-   }
-   if (closedir(dir) != 0) (*errors)++;
-   return 0;
-}
-
-static void run_permission_scan(const char *label, int world_writable) {
-   struct stat root;
-   int matches = 0, errors = 0;
-   printf("\n[CIS] Checking for %s...\n", label);
-   if (getenv("SLACKSECCHK_TEST_MODE") != NULL) {
-      printf(COLOR_YELLOW "Notice: filesystem scan skipped in test mode.\n" COLOR_RESET);
-      return;
-   }
-   if (lstat("/", &root) != 0) {
-      printf(COLOR_YELLOW "Notice: filesystem root cannot be inspected.\n" COLOR_RESET);
-      return;
-   }
-   scan_permission_tree("/", root.st_dev, world_writable, &matches, &errors);
-   if (errors)
-      printf(COLOR_YELLOW "Notice: scan incomplete; %d filesystem error(s).\n" COLOR_RESET, errors);
-   else if (!matches)
-      printf(COLOR_GREEN "PASSED! No matching files found.\n" COLOR_RESET);
-   else
-      printf(COLOR_RED "FAILED! %d matching file(s) found.\n" COLOR_RESET, matches);
-}
-
-void check_world_writable_files(void) {
-   run_permission_scan("world-writable files", 1);
-}
-
-void check_suid_sgid_files(void) {
-   run_permission_scan("SUID/SGID files", 0);
-}
-
 void check_empty_passwords(void) {
    printf("\n[CIS] Checking for empty account password fields... ");
    FILE *fp = fopen("/etc/shadow", "r");
@@ -385,14 +276,12 @@ void check_unused_kernel_modules() {
       printf(COLOR_YELLOW "Notice: kernel module inventory is unavailable.\n" COLOR_RESET);
       return;
    }
-   int usb = audit_module_is_loaded(modules, "usb_storage");
-   rewind(modules);
    int firewire = audit_module_is_loaded(modules, "firewire_core");
    fclose(modules);
-   if (usb < 0 || firewire < 0)
+   if (firewire < 0)
       printf(COLOR_YELLOW "Notice: kernel module inventory is incomplete.\n" COLOR_RESET);
-   else if (usb || firewire)
-      printf(COLOR_RED "FAILED! Unused kernel modules (usb_storage, firewire_core) are loaded.\n" COLOR_RESET);
+   else if (firewire)
+      printf(COLOR_RED "FAILED! Unused kernel module (firewire_core) is loaded.\n" COLOR_RESET);
    else
       printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
 }
@@ -427,28 +316,6 @@ void check_sensitive_commands() {
       printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
    else
       printf(COLOR_RED "FAILED! Sensitive commands (sudo) are not properly restricted.\n" COLOR_RESET);
-}
-
-void check_password_reuse_policy() {
-   printf("\n[CIS] Checking password reuse policy... ");
-   FILE *file = fopen("/etc/security/pwquality.conf", "r");
-   if (file == NULL) {
-      printf(COLOR_YELLOW "Error: Unable to access /etc/security/pwquality.conf\n" COLOR_RESET);
-      return;
-   }
-   char line[256];
-   int remember_found = 0;
-   while (fgets(line, sizeof(line), file)) {
-      if (strstr(line, "remember=")) {
-         remember_found = 1;
-         printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
-         break;
-      }
-   }
-   fclose(file);
-   if (!remember_found) {
-      printf(COLOR_RED "FAILED! Password reuse policy is not configured.\n" COLOR_RESET);
-   }
 }
 
 void check_cron_jobs(void) {
@@ -519,19 +386,6 @@ void check_selinux_apparmor() {
    } else {
       printf(COLOR_RED "FAILED! Neither SELinux nor AppArmor is enabled.\n" COLOR_RESET);
    }
-}
-
-void check_usb_storage() {
-   printf("\n[CIS] Checking USB storage devices... ");
-   const char *argv[] = {"modprobe", "-n", "-v", "usb-storage", NULL};
-   char output[4096];
-   int status = audit_capture_command(argv, output, sizeof(output));
-   if (status != 0)
-      printf(COLOR_YELLOW "Notice: USB storage policy could not be verified (exit %d).\n" COLOR_RESET, status);
-   else if (strstr(output, "install /bin/true") == NULL)
-      printf(COLOR_RED "FAILED! USB storage devices are not disabled.\n" COLOR_RESET);
-   else
-      printf(COLOR_GREEN "PASSED!\n" COLOR_RESET);
 }
 
 void check_open_ports(void) {

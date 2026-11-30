@@ -38,16 +38,6 @@ void check_x11_nolisten() {
    if (!found) printf(COLOR_YELLOW "  Notice: -nolisten tcp not found in common locations.\n" COLOR_RESET);
 }
 
-void check_compiler_toolchains() {
-   printf("\n[Slackware] Checking for compilers...\n");
-   const char *c[] = {"/usr/bin/gcc", "/usr/bin/cc", "/usr/bin/clang", "/usr/bin/g++", "/usr/bin/make", NULL};
-   int present = 0;
-   for (int i = 0; c[i]; i++) {
-      if (access(c[i], X_OK) == 0) { printf(COLOR_YELLOW "  Notice: %s present.\n" COLOR_RESET, c[i]); present = 1; }
-   }
-   if (!present) printf(COLOR_GREEN "  PASSED! No common compilers found.\n" COLOR_RESET);
-}
-
 void check_issue_files() {
    printf("\n[Slackware] Checking /etc/issue for version leakage...\n");
    const char *files[] = {"/etc/issue", "/etc/issue.net", NULL};

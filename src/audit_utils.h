@@ -40,8 +40,6 @@ int audit_config_has_directive(FILE *stream, const char *directive, int require_
 /* Return 1 when a PAM module is the module-path field on an active line, 0 when absent, -1 on incomplete input. */
 int audit_pam_has_module(FILE *stream, const char *module);
 
-/* Return 1 for an exact "ALL: ALL" hosts.deny rule, 0 when absent, -1 on read error. */
-int audit_hosts_deny_all(FILE *stream);
 
 /* Terminal color modes: automatic TTY detection, forced colors, or disabled. */
 #define AUDIT_COLOR_AUTO 0

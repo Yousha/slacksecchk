@@ -48,27 +48,6 @@ void check_listening_services() {
    else printf(COLOR_YELLOW "  Notice: %d endpoint(s) on all interfaces.\n" COLOR_RESET, count);
 }
 
-void check_tcp_wrappers() {
-   printf("\n[Slackware] Checking tcp_wrappers...\n");
-   if (access("/etc/hosts.allow", F_OK) != 0 && access("/etc/hosts.deny", F_OK) != 0) {
-      printf(COLOR_YELLOW "  Notice: neither hosts.allow nor hosts.deny present.\n" COLOR_RESET); return;
-   }
-   FILE *deny = fopen("/etc/hosts.deny", "r");
-   if (!deny) {
-      printf(COLOR_YELLOW "  Notice: /etc/hosts.deny cannot be read.\n" COLOR_RESET);
-      return;
-   }
-
-   int has_all = audit_hosts_deny_all(deny);
-   fclose(deny);
-   if (has_all == 1)
-      printf(COLOR_GREEN "  PASSED! hosts.deny has an exact ALL: ALL rule.\n" COLOR_RESET);
-   else if (has_all == 0)
-      printf(COLOR_YELLOW "  Notice: no exact ALL: ALL rule in hosts.deny.\n" COLOR_RESET);
-   else
-      printf(COLOR_YELLOW "  Notice: unable to parse hosts.deny completely.\n" COLOR_RESET);
-}
-
 void check_inetd_xinetd() {
    printf("\n[Slackware] Checking inetd/xinetd...\n");
    if (audit_is_executable("/etc/rc.d/rc.inetd"))

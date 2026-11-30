@@ -364,7 +364,6 @@ static const audit_rule_guidance_t audit_rule_guidance[] = {
     {"SSC-FILE-PERMISSIONS-PASSWD", "Restore root ownership and mode 0644 on /etc/passwd.", "man 5 passwd; man 1 chmod"},
     {"SSC-FILE-PERMISSIONS-SHADOW", "Restore root ownership and mode 0600 on /etc/shadow.", "man 5 shadow; man 1 chmod"},
     {"SSC-EMPTY-PASSWORDS", "Set a strong password or lock each affected account; recheck /etc/shadow.", "man 5 shadow; man 1 passwd"},
-    {"SSC-SSH-CONFIG", "Review sshd_config, disable root password login where possible, then validate and reload sshd.", "man 5 sshd_config; man 8 sshd"},
     {"SSC-SSH-EFFECTIVE-CONFIG", "Correct the reported effective sshd settings, validate with sshd -t, then reload sshd.", "man 5 sshd_config; man 8 sshd"},
     {"SSC-BOOTLOADER-CONFIG-PERMISSIONS", "Make bootloader configuration files root-owned and readable only by root where supported.", "man 1 chmod; man 8 chown"},
     {"SSC-FSTAB-SECURE-OPTIONS", "Apply nodev, nosuid, and noexec to applicable temporary mounts, then remount or reboot.", "man 5 fstab; man 8 mount"},
@@ -374,9 +373,7 @@ static const audit_rule_guidance_t audit_rule_guidance[] = {
     {"SSC-ICMP-REDIRECTS", "Disable accept_redirects for all interfaces and the default interface unless explicitly required.", "man 8 sysctl"},
     {"SSC-UID0-USERS", "Ensure only the root account has UID 0; remove unintended UID-0 accounts.", "man 5 passwd; man 8 userdel"},
     {"SSC-SUDO-CONFIG", "Review sudoers and included files, remove unintended privilege grants, and validate with visudo -c.", "man 5 sudoers; man 8 visudo"},
-    {"SSC-WORLD-WRITABLE-FILES", "Remove unnecessary world-write permission and verify ownership and application requirements.", "man 1 chmod; man 1 chown"},
     {"SSC-UNEXPECTED-WORLD-WRITABLE-DIRS", "Restrict directory write access or apply the sticky bit where shared-write behavior is required.", "man 1 chmod"},
-    {"SSC-SUID-SGID-FILES", "Review each reported setuid/setgid file and remove the special bit when it is not required.", "man 1 chmod"},
     {"SSC-VAR-LOG-PERMISSIONS", "Restore root ownership and restrictive write permissions on /var/log.", "man 1 chmod; man 1 chown"},
     {"SSC-UNWANTED-KERNEL-MODULES", "Prevent loading of the reported unnecessary modules using Slackware's module configuration.", "man 5 modprobe.d; man 8 modprobe"}
 };
@@ -725,40 +722,6 @@ int audit_pam_has_module(FILE *stream, const char *module) {
         size_t module_length = (size_t)(cursor - module_path);
         if (module_length == strlen(module) &&
             strncmp(module_path, module, module_length) == 0)
-            return 1;
-    }
-    return status == 0 ? 0 : -1;
-}
-
-int audit_hosts_deny_all(FILE *stream) {
-    if (stream == NULL)
-        return -1;
-
-    char line[1024];
-    int status;
-    while ((status = audit_read_config_line(stream, line, sizeof(line))) == 1) {
-        char *comment = strchr(line, '#');
-        if (comment != NULL)
-            *comment = '\0';
-        char *active = audit_trim(line);
-        if (*active == '\0')
-            continue;
-
-        char *colon = strchr(active, ':');
-        if (colon == NULL)
-            continue;
-        *colon = '\0';
-
-        char *service = audit_trim(active);
-        char *clients = audit_trim(colon + 1);
-        if (strcmp(service, "ALL") != 0)
-            continue;
-
-        char *end = clients;
-        while (*end != '\0' && !isspace((unsigned char)*end) && *end != ',')
-            end++;
-        if ((size_t)(end - clients) == 3 && strncmp(clients, "ALL", 3) == 0 &&
-            *end == '\0')
             return 1;
     }
     return status == 0 ? 0 : -1;

@@ -210,23 +210,6 @@ static void test_active_config_tokens(void) {
         fclose(overlong);
 }
 
-static void test_hosts_deny_parser(void) {
-    /* Arrange */
-    FILE *safe = fixture_stream("  # ignored\n\nALL : ALL # deny all\n");
-    FILE *partial = fixture_stream("LOCAL: ALL\nALL: 192.0.2.1\n");
-    FILE *exception = fixture_stream("ALL: ALL EXCEPT 192.0.2.1\n");
-
-    /* Act / Assert */
-    ASSERT_TRUE(safe != NULL && audit_hosts_deny_all(safe) == 1);
-    ASSERT_TRUE(partial != NULL && audit_hosts_deny_all(partial) == 0);
-    ASSERT_TRUE(exception != NULL && audit_hosts_deny_all(exception) == 0);
-
-    /* Cleanup */
-    if (safe) fclose(safe);
-    if (partial) fclose(partial);
-    if (exception) fclose(exception);
-}
-
 static void test_overlong_config_line(void) {
     /* Arrange */
     char contents[1200];
@@ -319,7 +302,7 @@ static void test_structured_findings(void) {
     FILE *stream = tmpfile();
     char output[2048];
     memset(&finding, 0, sizeof(finding));
-    strcpy(finding.rule_id, "SSC-SSH-CONFIG");
+    strcpy(finding.rule_id, "SSC-SSH-EFFECTIVE-CONFIG");
     strcpy(finding.title, "SSH root login is enabled");
     strcpy(finding.description, "The effective SSH configuration permits root login.");
     strcpy(finding.severity, AUDIT_SEVERITY_HIGH);
@@ -342,7 +325,7 @@ static void test_structured_findings(void) {
     ASSERT_TRUE(summary.failed == 1);
     ASSERT_TRUE(summary.passed == 0 && summary.unverified == 0);
     ASSERT_TRUE(audit_summary_exit_code() == 1);
-    ASSERT_TRUE(strcmp(audit_finding_get(0)->rule_id, "SSC-SSH-CONFIG") == 0);
+    ASSERT_TRUE(strcmp(audit_finding_get(0)->rule_id, "SSC-SSH-EFFECTIVE-CONFIG") == 0);
     ASSERT_TRUE(stream != NULL);
     if (stream != NULL) {
         ASSERT_TRUE(audit_write_json_summary(stream, "1.1.0.0") == 0);
@@ -351,7 +334,7 @@ static void test_structured_findings(void) {
         size_t count = fread(output, 1, sizeof(output) - 1, stream);
         output[count] = '\0';
         ASSERT_TRUE(strstr(output, "\"schema_version\":2") != NULL);
-        ASSERT_TRUE(strstr(output, "\"rule_id\":\"SSC-SSH-CONFIG\"") != NULL);
+        ASSERT_TRUE(strstr(output, "\"rule_id\":\"SSC-SSH-EFFECTIVE-CONFIG\"") != NULL);
         ASSERT_TRUE(strstr(output, "\"severity\":\"HIGH\"") != NULL);
         ASSERT_TRUE(strstr(output, "\"evidence\":\"permitrootlogin yes\"") != NULL);
         ASSERT_TRUE(strstr(output, "\"remediation\":\"Set PermitRootLogin no and reload sshd.\"") != NULL);
@@ -425,7 +408,7 @@ static void test_sarif_report(void) {
     FILE *stream = tmpfile();
     char output[4096];
     memset(&finding, 0, sizeof(finding));
-    strcpy(finding.rule_id, "SSC-SSH-CONFIG");
+    strcpy(finding.rule_id, "SSC-SSH-EFFECTIVE-CONFIG");
     strcpy(finding.title, "SSH root login is enabled");
     strcpy(finding.description, "Root login is permitted.");
     strcpy(finding.severity, AUDIT_SEVERITY_HIGH);
@@ -456,7 +439,7 @@ static void test_sarif_report(void) {
         size_t count = fread(output, 1, sizeof(output) - 1, stream);
         output[count] = '\0';
         ASSERT_TRUE(strstr(output, "\"version\":\"2.1.0\"") != NULL);
-        ASSERT_TRUE(strstr(output, "\"ruleId\":\"SSC-SSH-CONFIG\"") != NULL);
+        ASSERT_TRUE(strstr(output, "\"ruleId\":\"SSC-SSH-EFFECTIVE-CONFIG\"") != NULL);
         ASSERT_TRUE(strstr(output, "\"level\":\"error\"") != NULL);
         ASSERT_TRUE(strstr(output, "\"level\":\"warning\"") != NULL);
         ASSERT_TRUE(strstr(output, "\"remediation\":\"Set PermitRootLogin no.\"") != NULL);
@@ -475,7 +458,7 @@ static void test_remediation_plan(void) {
     char output[4096];
     memset(&finding, 0, sizeof(finding));
     audit_reset_summary();
-    strcpy(finding.rule_id, "SSC-SSH-CONFIG");
+    strcpy(finding.rule_id, "SSC-SSH-EFFECTIVE-CONFIG");
     strcpy(finding.title, "SSH root login is enabled");
     strcpy(finding.description, "Root login is permitted.");
     strcpy(finding.severity, AUDIT_SEVERITY_HIGH);
@@ -506,7 +489,7 @@ static void test_remediation_plan(void) {
         output[count] = '\0';
         ASSERT_TRUE(strstr(output, "\"mode\":\"manual-dry-run\"") != NULL);
         ASSERT_TRUE(strstr(output, "\"changes_applied\":false") != NULL);
-        ASSERT_TRUE(strstr(output, "\"rule_id\":\"SSC-SSH-CONFIG\"") != NULL);
+        ASSERT_TRUE(strstr(output, "\"rule_id\":\"SSC-SSH-EFFECTIVE-CONFIG\"") != NULL);
         ASSERT_TRUE(strstr(output, "Set PermitRootLogin no.") != NULL);
         ASSERT_TRUE(strstr(output, "\"applied\":false") != NULL);
         ASSERT_TRUE(strstr(output, "SSC-PASS-RULE") == NULL);
@@ -597,7 +580,6 @@ int main(void) {
     test_config_line_reader();
     test_config_directives();
     test_active_config_tokens();
-    test_hosts_deny_parser();
     test_overlong_config_line();
 
     if (failures != 0) {

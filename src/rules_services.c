@@ -37,20 +37,6 @@ void check_rc_d_enabled_services() {
    printf("  Total enabled rc scripts: %d\n", count);
 }
 
-void check_high_risk_rc_services() {
-   printf("\n[Slackware] Checking high-risk rc.d scripts...\n");
-   const char *risky[] = {"rc.gpm", "rc.bluetooth", "rc.inetd", "rc.nfsd", "rc.samba", "rc.sendmail", "rc.httpd", NULL};
-   for (int i = 0; risky[i]; i++) {
-      char path[PATH_MAX];
-      snprintf(path, sizeof(path), "/etc/rc.d/%s", risky[i]);
-      if (access(path, F_OK) != 0) { printf("  %s: not present\n", risky[i]); continue; }
-      if (audit_is_executable(path))
-         printf(COLOR_RED "  FAILED! %s is executable (enabled).\n" COLOR_RESET, risky[i]);
-      else
-         printf(COLOR_GREEN "  PASSED! %s is not executable.\n" COLOR_RESET, risky[i]);
-   }
-}
-
 void check_rc_script_permissions() {
    printf("\n[Slackware] Checking rc.d script ownership/permissions... ");
    DIR *dir = opendir("/etc/rc.d");
