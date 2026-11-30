@@ -125,29 +125,21 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-FILE-PERMISSIONS-SHADOW", "filesystem", check_file_permissions("/etc/shadow", 0600));
    RUN_RULE("SSC-PASSWORD-POLICY", "accounts", check_password_policy());
    RUN_RULE("SSC-SERVICE-SSH", "services", check_service("ssh"));
-   RUN_RULE("SSC-SERVICE-FIREWALLD", "services", check_service("firewalld"));
    RUN_RULE("SSC-DISABLED-SERVICE-TELNET", "services", check_disabled_service("telnet"));
    RUN_RULE("SSC-DISABLED-SERVICE-VSFTPD", "services", check_disabled_service("vsftpd"));
    RUN_RULE("SSC-USER-PASSWORD-EXPIRATION", "accounts", check_user_password_expiration());
-   RUN_RULE("SSC-AUDITD", "logging", check_auditd());
    RUN_RULE("SSC-ACCESS-CONTROL", "general", check_access_control());
-   RUN_RULE("SSC-LOGGING", "logging", check_logging());
    RUN_RULE("SSC-SERVICES", "services", check_services());
    RUN_RULE("SSC-UNNECESSARY-PACKAGES", "packages", check_unnecessary_packages());
    RUN_RULE("SSC-UMASK-SETTINGS", "system", check_umask_settings());
    RUN_RULE("SSC-CORE-DUMPS", "system", check_core_dumps());
-   RUN_RULE("SSC-SSH-CONFIG", "accounts", check_ssh_config());
-   RUN_RULE("SSC-WORLD-WRITABLE-FILES", "filesystem", check_world_writable_files());
-   RUN_RULE("SSC-SUID-SGID-FILES", "filesystem", check_suid_sgid_files());
    RUN_RULE("SSC-EMPTY-PASSWORDS", "accounts", check_empty_passwords());
    RUN_RULE("SSC-UNUSED-KERNEL-MODULES", "kernel", check_unused_kernel_modules());
    RUN_RULE("SSC-SENSITIVE-COMMANDS", "system", check_sensitive_commands());
-   RUN_RULE("SSC-PASSWORD-REUSE-POLICY", "accounts", check_password_reuse_policy());
    RUN_RULE("SSC-CRON-JOBS", "system", check_cron_jobs());
    RUN_RULE("SSC-CRON-AT-PERMISSIONS", "system", check_cron_at_permissions());
    RUN_RULE("SSC-TIME-SYNCHRONIZATION", "system", check_time_synchronization());
    RUN_RULE("SSC-SELINUX-APPARMOR", "system", check_selinux_apparmor());
-   RUN_RULE("SSC-USB-STORAGE", "system", check_usb_storage());
    RUN_RULE("SSC-BOOTLOADER-PASSWORD", "boot", check_bootloader_password());
    RUN_RULE("SSC-SECURE-MOUNT-OPTIONS", "filesystem", check_secure_mount_options());
    RUN_RULE("SSC-ELILO-PASSWORD", "boot", check_elilo_password());
@@ -168,11 +160,9 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-PACKAGES-DIR-PERMISSIONS", "packages", check_packages_dir_permissions());
    /* 2. rc.d service model */
    RUN_RULE("SSC-RC-D-ENABLED-SERVICES", "services", check_rc_d_enabled_services());
-   RUN_RULE("SSC-HIGH-RISK-RC-SERVICES", "services", check_high_risk_rc_services());
    RUN_RULE("SSC-RC-SCRIPT-PERMISSIONS", "services", check_rc_script_permissions());
    RUN_RULE("SSC-RC-LOCAL-AND-M", "services", check_rc_local_and_M());
    /* 3. Bootloader expansions */
-   RUN_RULE("SSC-LILO-PASSWORD", "boot", check_lilo_password());
    RUN_RULE("SSC-GRUB-PASSWORD-ENHANCED", "boot", check_grub_password_enhanced());
    RUN_RULE("SSC-BOOTLOADER-CONFIG-PERMISSIONS", "boot", check_bootloader_config_permissions());
    /* 4. Kernel & sysctl expansions */
@@ -194,14 +184,12 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-UNEXPECTED-WORLD-WRITABLE-DIRS", "filesystem", check_unexpected_world_writable_dirs());
    /* 7. Network & listening services */
    RUN_RULE("SSC-FIREWALL-SERVICE-EXPOSURE", "network", check_firewall_service_exposure());
-   RUN_RULE("SSC-TCP-WRAPPERS", "network", check_tcp_wrappers());
    RUN_RULE("SSC-INETD-XINETD", "services", check_inetd_xinetd());
    /* 8. Logging & integrity */
    RUN_RULE("SSC-SYSLOG-REMOTE", "logging", check_syslog_remote());
    RUN_RULE("SSC-SENSITIVE-LOG-PERMISSIONS", "logging", check_sensitive_log_permissions());
    /* 9. Misc high-signal */
    RUN_RULE("SSC-X11-NOLISTEN", "general", check_x11_nolisten());
-   RUN_RULE("SSC-COMPILER-TOOLCHAINS", "system", check_compiler_toolchains());
    RUN_RULE("SSC-ISSUE-FILES", "system", check_issue_files());
    if (remediation_plan_requested) {
       if (audit_write_remediation_plan(stdout, SLACKSECCHK_VERSION) != 0)
