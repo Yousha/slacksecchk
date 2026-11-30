@@ -248,6 +248,35 @@ else
     cat "$OUTPUT"
     exit 1
 fi
+
+# Verify the Classic Unix CLI header and summary are present in text output.
+for required_text in \
+    "Slackware Security Configuration Checker" \
+    "System Information" \
+    "Hostname:" \
+    "Distribution:" \
+    "Kernel:" \
+    "Architecture:" \
+    "Scan started:" \
+    "Audit Summary" \
+    "Total checks:" \
+    "Passed:" \
+    "Warnings:" \
+    "Failures:" \
+    "Skipped:" \
+    "Execution errors:" \
+    "Audit duration:" \
+    "Final status:" \
+    "Report files:" \
+    "JSON: ./slacksecchk-report.json"; do
+    if ! grep -Fq "$required_text" "$OUTPUT"; then
+        echo "FAIL - expected text UI element missing: $required_text"
+        cat "$OUTPUT"
+        exit 1
+    fi
+done
+echo "PASS - text output includes system information and audit summary"
+
 for removed_check in \
     '[Slackware] Checking for compilers...' \
     '[Slackware] Checking tcp_wrappers...' \
