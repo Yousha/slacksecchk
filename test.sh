@@ -290,7 +290,7 @@ fi
 echo "PASS - text-mode JSON report is valid and owner-only"
 
 # A pre-existing symlink at the report path must never be followed.
-printf '%s\\n' 'preserve-this-file' > "./report-target.txt"
+printf '%s\n' 'preserve-this-file' > "./report-target.txt"
 rm -f "./slacksecchk-report.json"
 ln -s "./report-target.txt" "./slacksecchk-report.json"
 symlink_status=0
