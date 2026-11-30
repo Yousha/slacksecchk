@@ -1,4 +1,5 @@
-slacksecchk 1.1.0.0 - Unreleased
+1.1.0.4 - 2026-12-1
+--------------------------------------------------
 * Add CLI system details, audit summaries, and secure JSON reports.
 * Add tests for CLI output, summary counts, and status handling.
 * Remove retired audit checks, configuration controls, and unused helpers.
@@ -18,15 +19,17 @@ slacksecchk 1.1.0.0 - Unreleased
 * Sync build, version, CI, and release documentation.
 * Add Slackware 14.2/15.0 CI validation and GNU/Linux sanitizer tests.
 * Update README interface documentation and add a Slackware 15.0 CLI screenshot.
--------------------------
 
-slacksecchk 1.0.3.3 - 2025-10-18
+1.0.3.3 - 2025-10-18
+--------------------------------------------------
 * Fix CI, build, and smoke-test workflows.
 * Improve install, usage, and checksum documentation.
 
-slacksecchk 1.0.2.2 - 2025-05-20
+1.0.2.2 - 2025-5-20
+--------------------------------------------------
 * Improve E2E tests and Makefile configuration.
 * Clean up project files.
 
-slacksecchk 1.0.0.1 - 2020-01-09
+1.0.0.1 - 2020-1-09
+--------------------------------------------------
 * Initial release.

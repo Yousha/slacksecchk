@@ -328,7 +328,7 @@ static void test_structured_findings(void) {
     ASSERT_TRUE(strcmp(audit_finding_get(0)->rule_id, "SSC-SSH-EFFECTIVE-CONFIG") == 0);
     ASSERT_TRUE(stream != NULL);
     if (stream != NULL) {
-        ASSERT_TRUE(audit_write_json_summary(stream, "1.1.0.0") == 0);
+        ASSERT_TRUE(audit_write_json_summary(stream, "1.1.0.4") == 0);
         ASSERT_TRUE(fflush(stream) == 0);
         ASSERT_TRUE(fseek(stream, 0, SEEK_SET) == 0);
         size_t count = fread(output, 1, sizeof(output) - 1, stream);
@@ -433,7 +433,7 @@ static void test_sarif_report(void) {
     /* Assert */
     ASSERT_TRUE(stream != NULL);
     if (stream != NULL) {
-        ASSERT_TRUE(audit_write_sarif_report(stream, "1.1.0.0") == 0);
+        ASSERT_TRUE(audit_write_sarif_report(stream, "1.1.0.4") == 0);
         ASSERT_TRUE(fflush(stream) == 0);
         ASSERT_TRUE(fseek(stream, 0, SEEK_SET) == 0);
         size_t count = fread(output, 1, sizeof(output) - 1, stream);
@@ -482,7 +482,7 @@ static void test_remediation_plan(void) {
     /* Assert */
     ASSERT_TRUE(stream != NULL);
     if (stream != NULL) {
-        ASSERT_TRUE(audit_write_remediation_plan(stream, "1.1.0.0") == 0);
+        ASSERT_TRUE(audit_write_remediation_plan(stream, "1.1.0.4") == 0);
         ASSERT_TRUE(fflush(stream) == 0);
         ASSERT_TRUE(fseek(stream, 0, SEEK_SET) == 0);
         size_t count = fread(output, 1, sizeof(output) - 1, stream);

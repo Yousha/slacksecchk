@@ -137,7 +137,7 @@ static void test_inventory_fixture(void) {
     if (stream == NULL) return;
 
     /* Act */
-    ASSERT_TRUE(audit_write_inventory_document(stream, "1.1.0.0", root) == 0);
+    ASSERT_TRUE(audit_write_inventory_document(stream, "1.1.0.4", root) == 0);
     char output[32768];
     ASSERT_TRUE(read_stream(stream, output, sizeof(output)) > 0);
 

@@ -36,8 +36,6 @@ void check_source_routed_packets();
 void check_icmp_redirects();
 void check_ipv6_router_advertisements();
 
-// === Expanded Slackware-focused audits (v1.1.0.0) ===
-
 // 1. Package & update surface
 void check_slackpkg_installed();
 void check_package_update_age();

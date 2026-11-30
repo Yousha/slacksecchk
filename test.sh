@@ -23,7 +23,7 @@ if ! "$BINARY" --help >"$OUTPUT" 2>&1 || ! grep -Fq "Usage: slacksecchk" "$OUTPU
 fi
 echo "PASS - help output"
 
-if ! "$BINARY" --version >"$OUTPUT" 2>&1 || ! grep -Fxq "slacksecchk 1.1.0.0" "$OUTPUT"; then
+if ! "$BINARY" --version >"$OUTPUT" 2>&1 || ! grep -Fxq "slacksecchk 1.1.0.4" "$OUTPUT"; then
     echo "FAIL - version output"
     cat "$OUTPUT"
     exit 1

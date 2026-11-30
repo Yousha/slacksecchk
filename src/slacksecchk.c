@@ -1,7 +1,7 @@
 /**
  * Name: SlackSecChk
  * Description: A C tool to audit Slackware Linux(>=14) security against CIS, NSA, and DISA benchmarks
- * Version: VERSION.txt
+ * Version: 1.1.0.4
  * Locale: en_International
  * Last update: 2026
  * Architecture: x86 / x86_64
@@ -11,7 +11,7 @@
  * Copyright: Copyright 2025-2026 Yousha Aleayoub.
  * Producer: Yousha Aleayoub
  * Maintainer: Yousha Aleayoub
- * Contact: yousha.a@hotmail.com
+ * Contact: y.aleayoub@gmail.com
  * Link: http://yousha.blog.ir
  */
 
@@ -259,8 +259,6 @@ int main(int argc, char *argv[]) {
    RUN_RULE("SSC-SOURCE-ROUTED-PACKETS", "kernel", check_source_routed_packets());
    RUN_RULE("SSC-ICMP-REDIRECTS", "kernel", check_icmp_redirects());
    RUN_RULE("SSC-IPV6-ROUTER-ADVERTISEMENTS", "kernel", check_ipv6_router_advertisements());
-   /* === Expanded Slackware-focused audits (v1.1.0.0) === */
-
    /* 1. Package & update surface */
    RUN_RULE("SSC-SLACKPKG-INSTALLED", "general", check_slackpkg_installed());
    RUN_RULE("SSC-PACKAGE-UPDATE-AGE", "packages", check_package_update_age());
