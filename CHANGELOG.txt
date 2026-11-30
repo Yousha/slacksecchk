@@ -1,6 +1,7 @@
 slacksecchk 1.1.0.0 - Unreleased
 * Generate compiler dependency files for accurate, faster incremental rebuilds.
 * Add an optional AddressSanitizer and UndefinedBehaviorSanitizer test target.
+* Run the sanitizer test suite as a dedicated GNU/Linux x64 CI job.
 * Consolidate duplicate audit-rule registration smoke execution into the primary JSON validation run.
 * Exclude generated, dependency, cache, and editor metadata directories from checksum manifests.
 * Add user home security checks for home ownership/modes, .ssh permissions, and .rhosts, .netrc, and .forward files.
