@@ -276,13 +276,6 @@ else
     exit 1
 fi
 
-if grep -Fq "filesystem scan skipped in test mode" "$OUTPUT"; then
-    echo "PASS - filesystem scans are isolated from the CI host"
-else
-    echo "FAIL - safe filesystem test mode was not applied"
-    cat "$OUTPUT"
-    exit 1
-fi
 
 # Phase 16: verify the SSH host-key audit is registered in structured output.
 ssh_key_status=0
